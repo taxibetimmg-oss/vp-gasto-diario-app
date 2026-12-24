@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">VP Gasto Diário</string>
+    <string name="title_activity_main">VP Gasto Diário</string>
+    <string name="package_name">com.vpgastodiario.app</string>
+    <string name="custom_url_scheme">com.vpgastodiario.app</string>
+</resources>
