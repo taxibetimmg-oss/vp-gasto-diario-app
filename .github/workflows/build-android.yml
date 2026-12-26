@@ -28,6 +28,10 @@ jobs:
           if [ -f package-lock.json ]; then npm ci; else npm install; fi
           npx cap sync android
 
+            - name: Sync web assets to Android
+        run: |
+          mkdir -p android/app/src/main/assets/public
+          cp -rf www/* android/app/src/main/assets/public/
       - name: Build Debug APK
         working-directory: android
         run: |
