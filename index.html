@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#070a0f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>Controle Diário &amp; KM — VP</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --surface: #0e1626;
+    --card: #111b2e;
+    --card-border: #1e2d4a;
+    --text: #f1f5f9;
+    --muted: #8fa3bf;
+    --blue: #2563eb;
+    --blue-bright: #3b82f6;
+    --green: #10b981;
+    --red: #ef4444;
+    --amber: #f59e0b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
+  body {
+    background: radial-gradient(circle at 50% -10%, #13254a 0%, var(--bg) 52%);
+    color: var(--text);
+    padding: 14px 14px 96px;
+    max-width: 960px;
+    margin: 0 auto;
+    min-height: 100vh;
+  }
+  header {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 12px;
+    padding: 10px 84px 10px 4px;
+  }
+  .brand { display: flex; align-items: center; justify-content: center; gap: 12px; min-width: 0; }
+  .logo {
+    width: 52px; height: 52px; border-radius: 16px;
+    background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 900; color: #fff; font-size: 20px; flex-shrink: 0;
+    box-shadow: 0 6px 18px rgba(37,99,235,0.42);
+  }
+  .brand-text { min-width: 0; }
+  h1 { font-size: 1.25rem; font-weight: 800; letter-spacing: 0.02em; text-transform: uppercase; line-height: 1.15; white-space: nowrap; }
+  .header-actions { position: absolute; right: 0; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .subtitle { font-size: 0.74rem; color: var(--muted); white-space: normal; overflow-wrap: anywhere; line-height: 1.3; margin-top: 2px; }
+  header .subtitle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .btn-menu {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(17,27,46,0.9); border: 1px solid #263a63; color: #e2e8f0;
+    padding: 8px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 700; cursor: pointer;
+  }
+  .btn-menu:hover { background: #1a2b4c; }
+
+  .menu-backdrop { display: none; position: fixed; inset: 0; background: rgba(2,6,23,0.62); z-index: 40; }
+  .menu-backdrop.open { display: block; }
+  .menu-drawer {
+    display: none; position: fixed; top: 66px; right: 14px;
+    width: min(310px, calc(100vw - 28px)); background: #0d1628; border: 1px solid #263a63;
+    border-radius: 16px; padding: 10px; z-index: 45; box-shadow: 0 20px 44px rgba(0,0,0,0.6);
+    flex-direction: column; gap: 5px;
+  }
+  .menu-drawer.open { display: flex; }
+  .menu-account-box { padding: 10px 12px; background: #09101d; border: 1px solid #1b2a47; border-radius: 12px; margin-bottom: 4px; }
+  .menu-account-email { font-size: 0.84rem; font-weight: 700; color: #f8fafc; word-break: break-all; }
+  .menu-account-status { font-size: 0.72rem; color: #34d399; margin-top: 2px; }
+  .menu-item {
+    width: 100%; text-align: left; background: transparent; border: 1px solid transparent;
+    color: var(--text); padding: 10px 12px; border-radius: 10px; font-size: 0.86rem; font-weight: 600;
+    cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .menu-item:hover { background: #162440; border-color: #263a63; }
+  .menu-item.danger { color: #fca5a5; }
+  .menu-divider { height: 1px; background: #1b2a47; margin: 2px 4px; }
+
+  /* Segmented wallet tabs like screenshot */
+  .wallet-bar {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px;
+    background: rgba(14,22,38,0.9); border: 1px solid #1c2c4a;
+    border-radius: 14px; padding: 5px;
+  }
+  .wallet-btn {
+    min-width: 0; border: none; border-radius: 10px; padding: 9px 8px;
+    font-weight: 700; font-size: 0.78rem; line-height: 1.2; cursor: pointer;
+    background: transparent; color: var(--muted); white-space: normal; text-align: center;
+    overflow-wrap: break-word; transition: 0.15s;
+  }
+  .wallet-btn.active { background: var(--blue); color: #fff; box-shadow: 0 4px 14px rgba(37,99,235,0.35); }
+
+  /* Quick actions row (compact pill/grid) */
+  .top-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .action-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .btn-big {
+    border: none; border-radius: 14px; padding: 13px 14px; font-size: 0.94rem; font-weight: 800;
+    cursor: pointer; color: #fff; display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn-income { background: linear-gradient(135deg, #059669, #10b981); }
+  .btn-expense { background: linear-gradient(135deg, #dc2626, #ef4444); }
+  .sub-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .sub-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .btn-chip {
+    background: #0e1729; border: 1px solid #1e2f4f; color: #cbd5e1;
+    padding: 7px 6px; border-radius: 10px; font-size: 0.74rem; font-weight: 600;
+    cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .btn-chip:hover { border-color: #3b82f6; color: #fff; }
+
+  /* 2x2 KPI cards matching screenshot */
+  .kpi-rings-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px; margin-bottom: 12px;
+  }
+  .kpi-ring-card { cursor: pointer; transition: transform 0.12s ease, border-color 0.12s ease; }
+  .kpi-ring-card:hover { transform: translateY(-1px); border-color: var(--blue-bright); }
+  .kpi-ring-card {
+    background: linear-gradient(180deg, rgba(19,31,54,0.92), rgba(12,20,36,0.96));
+    border: 1px solid #203254; border-radius: 16px; padding: 14px 16px;
+    display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 4px;
+    box-shadow: 0 8px 22px rgba(0,0,0,0.28);
+  }
+  .ring-box { display: none; }
+  .kpi-ring-label { font-size: 0.72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .kpi-ring-val { font-size: 1.38rem; font-weight: 800; letter-spacing: -0.02em; word-break: break-word; }
+  .kpi-ring-sub { font-size: 0.72rem; color: var(--muted); }
+
+  /* Taximeter shortcut banner like screenshot */
+  .vp-kpi-km {
+    background: linear-gradient(90deg, rgba(23,46,92,0.72), rgba(15,27,51,0.92));
+    border: 1px solid rgba(59,130,246,0.45); border-radius: 16px;
+    padding: 13px 16px; margin-bottom: 12px;
+    display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .vp-kpi-km__label { font-size: 0.92rem; color: #f8fafc; font-weight: 800; }
+  .vp-kpi-km__formula { font-size: 0.78rem; color: #93c5fd; margin-top: 2px; }
+  .vp-kpi-km__value {
+    font-size: 0.9rem; font-weight: 800; color: #eff6ff;
+    background: #1d4ed8; padding: 8px 14px; border-radius: 10px;
+  }
+
+  .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .card { background: var(--card); border: 1px solid var(--card-border); border-radius: 14px; padding: 13px 14px; }
+  .card-label { font-size: 0.72rem; color: var(--muted); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .card-val { font-size: 1.18rem; font-weight: 800; word-break: break-word; }
+  .text-green { color: var(--green); }
+  .text-red { color: var(--red); }
+  .text-blue { color: #60a5fa; }
+  .text-amber { color: var(--amber); }
+
+  .section {
+    background: linear-gradient(180deg, rgba(16,26,46,0.94), rgba(11,18,32,0.96));
+    border: 1px solid #1d2d4a; border-radius: 16px; padding: 15px; margin-bottom: 12px;
+    box-shadow: 0 8px 22px rgba(0,0,0,0.22);
+  }
+  .section-title { font-size: 0.96rem; font-weight: 800; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .tire-bar-bg { background: #1e293b; border-radius: 99px; height: 10px; overflow: hidden; margin: 8px 0; }
+  .tire-bar-fill { height: 100%; background: linear-gradient(90deg, #2563eb, #60a5fa); transition: width 0.3s; }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  select, input, textarea { background: #09101e; border: 1px solid #223456; color: var(--text); padding: 8px 12px; border-radius: 10px; font-size: 0.88rem; }
+  .btn-sm { background: #14223d; border: 1px solid #263b63; color: #e2e8f0; padding: 7px 11px; border-radius: 10px; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+  .btn-sm:hover { background: #1d3158; }
+  .btn-primary { background: var(--blue); border: none; color: #fff; padding: 10px 15px; border-radius: 10px; font-weight: 700; cursor: pointer; }
+  .table-wrap { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  th, td { padding: 10px 8px; border-bottom: 1px solid #192844; text-align: left; }
+  th { color: var(--muted); font-weight: 700; font-size: 0.72rem; text-transform: uppercase; }
+  td.num, th.num { text-align: right; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 0.72rem; font-weight: 700; }
+  .b-ganho { background: rgba(16,185,129,0.16); color: #34d399; }
+  .b-combustivel { background: rgba(245,158,11,0.16); color: #fbbf24; }
+  .b-despesa { background: rgba(239,68,68,0.16); color: #f87171; }
+  .b-servico { background: rgba(59,130,246,0.16); color: #60a5fa; }
+
+  /* Bottom navigation bar inspired by screenshot */
+  .vp-bottom-nav {
+    position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%);
+    width: min(920px, calc(100% - 20px));
+    background: rgba(10, 17, 31, 0.96); backdrop-filter: blur(12px);
+    border: 1px solid #22355a; border-radius: 20px;
+    padding: 6px 10px; display: grid; grid-template-columns: repeat(5, 1fr);
+    align-items: center; gap: 4px; z-index: 35; box-shadow: 0 14px 34px rgba(0,0,0,0.55);
+  }
+  .vp-bnav-btn {
+    background: transparent; border: none; color: #8fa3bf; font-size: 0.7rem; font-weight: 700;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    padding: 6px 2px; border-radius: 12px; cursor: pointer;
+  }
+  .vp-bnav-btn.active { color: #60a5fa; }
+  .vp-bnav-fab {
+    width: 44px; height: 44px; border-radius: 999px; border: none;
+    background: linear-gradient(135deg, #2563eb, #3b82f6); color: #fff;
+    font-size: 1.5rem; font-weight: 800; margin: -18px auto 0; cursor: pointer;
+    box-shadow: 0 8px 20px rgba(37,99,235,0.48); display: grid; place-items: center;
+  }
+
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.72); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+  .modal { background: #0f182b; border: 1px solid #25385c; border-radius: 16px; padding: 20px; width: 100%; max-width: 440px; max-height: 92vh; overflow-y: auto; }
+  .modal h2 { font-size: 1.12rem; margin-bottom: 14px; }
+  .form-group { margin-bottom: 12px; display: flex; flex-direction: column; gap: 4px; }
+  .form-group label { font-size: 0.8rem; color: var(--muted); }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+  .maint-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px; }
+  .maint-card { background: #09101e; border: 1px solid #1d2d4a; border-radius: 12px; padding: 12px; }
+  .maint-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .maint-name { font-weight: 700; font-size: 0.92rem; }
+  .maint-sub { font-size: 0.76rem; color: var(--muted); margin-bottom: 6px; }
+  .maint-footer { display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; margin-top: 6px; gap: 6px; flex-wrap: wrap; }
+  .btn-xs { background: #14223d; border: 1px solid #263b63; color: var(--text); padding: 4px 8px; border-radius: 6px; font-size: 0.74rem; cursor: pointer; }
+  .status-ok { color: #34d399; } .status-warn { color: #fbbf24; } .status-alert { color: #f87171; }
+  .fill-ok { background: linear-gradient(90deg, #059669, #10b981); }
+  .fill-warn { background: linear-gradient(90deg, #d97706, #f59e0b); }
+  .fill-alert { background: linear-gradient(90deg, #dc2626, #ef4444); }
+
+  .taximeter-panel { display: none; } .taximeter-panel.active { display: block; }
+  .taxi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .taxi-display { background: #09101e; border: 1px solid #24385e; border-radius: 14px; padding: 16px; text-align: center; margin-bottom: 12px; }
+  .taxi-total { font-size: 2.2rem; font-weight: 800; color: var(--green); margin: 4px 0; }
+  .taxi-controls { display: flex; gap: 8px; flex-wrap: wrap; }
+  .taxi-controls-top { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .taxi-controls-bottom { display: flex; justify-content: center; margin-top: 8px; }
+  .taxi-more-panel { display: none; background: #09101e; border: 1px solid #24385e; border-radius: 12px; padding: 12px; margin-top: 10px; }
+  .taxi-more-panel.open { display: block; }
+  .receipt-modal { background: #0d1628; border: 1px solid #263b63; border-radius: 16px; padding: 18px; width: 100%; max-width: 440px; max-height: 92vh; overflow-y: auto; }
+  .receipt-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .receipt-btn-wa { background: #16a34a; border: 1px solid #22c55e; color: #fff; padding: 12px; border-radius: 10px; font-weight: 700; cursor: pointer; grid-column: 1 / -1; }
+  .receipt-btn-copy { background: #14223d; border: 1px solid #263b63; color: #f8fafc; padding: 11px; border-radius: 10px; font-weight: 600; cursor: pointer; }
+  .receipt-btn-finish { background: #2563eb; border: 1px solid #3b82f6; color: #fff; padding: 11px; border-radius: 10px; font-weight: 700; cursor: pointer; }
+  .receipt-paper { background: #111b2e; border: 1px dashed #3b537d; border-radius: 12px; padding: 16px; margin: 12px 0; font-size: 0.9rem; }
+  .receipt-row { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid #1b2a47; }
+  .receipt-total { font-size: 1.35rem; font-weight: 800; color: #34d399; }
+  .taxi-config-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 10px; }
+  .taxi-est-box { background: #09101e; border: 1px solid #1e3a8a; border-radius: 14px; padding: 14px; margin-bottom: 12px; overflow: hidden; }
+  .taxi-est-box > div, .taxi-est-box > div > div { min-width: 0; }
+  .taxi-est-grid { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; }
+  .taxi-est-result { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
+  @media (max-width: 640px) { .taxi-est-grid { grid-template-columns: 1fr; } .top-actions { grid-template-columns: 1fr; } }
+
+  #vp-ad-banner { display: none; margin: 0 0 12px 0; border-radius: 14px; overflow: hidden; background: var(--card); border: 1px solid #1e3a8a; }
+  #vp-ad-link { display: flex; align-items: center; gap: 12px; padding: 10px 14px; text-decoration: none; color: var(--text); }
+  #vp-ad-img { width: 52px; height: 52px; border-radius: 8px; object-fit: cover; flex-shrink: 0; display: none; }
+  .ad-badge { display: inline-block; font-size: 10px; text-transform: uppercase; background: var(--blue); color: #fff; padding: 2px 6px; border-radius: 4px; margin-bottom: 3px; }
+  #vp-ad-texto { font-size: 0.9rem; font-weight: 600; }
+
+  .more-details-btn { width: 100%; background: #122240; border: 1px solid #2b4c85; color: #eff6ff; padding: 10px 12px; border-radius: 12px; font-size: 0.84rem; font-weight: 700; cursor: pointer; margin-bottom: 10px; }
+  .more-details-panel { display: none; }
+  .more-details-panel.open { display: block; }
+  .vp-footer-link { text-align: center; margin: 8px 0 14px; }
+  .vp-footer-link button { background: transparent; border: none; color: #64748b; font-size: 0.8rem; text-decoration: underline; cursor: pointer; }
+
+  .vp-voice-modal {
+    position: fixed; inset: 0; background: rgba(2,6,23,0.78); backdrop-filter: blur(8px);
+    display: none; align-items: flex-end; justify-content: center; padding: 14px; z-index: 90;
+  }
+  .vp-voice-modal.open { display: flex; }
+  .vp-voice-sheet {
+    width: 100%; max-width: 520px; background: #0d1628; border: 1px solid #2b4c85;
+    border-radius: 22px; padding: 20px; box-shadow: 0 -10px 40px rgba(0,0,0,0.65);
+  }
+  .vp-voice-status { font-size: 0.85rem; color: #93c5fd; font-weight: 700; margin-bottom: 8px; }
+  .vp-voice-transcript {
+    background: #080e1c; border: 1px solid #1e3257; border-radius: 14px;
+    padding: 12px 14px; min-height: 64px; font-size: 1rem; color: #f8fafc; margin-bottom: 12px;
+  }
+  .vp-voice-preview {
+    background: #111f3a; border: 1px solid #2563eb; border-radius: 12px;
+    padding: 10px 12px; font-size: 0.86rem; color: #cbd5e1; margin-bottom: 12px;
+  }
+  .vp-voice-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .vp-bnav-fab-wrap { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: -18px; }
+  .vp-bnav-mic {
+    width: 38px; height: 38px; border-radius: 999px; border: 1px solid #60a5fa;
+    background: linear-gradient(135deg, #059669, #10b981); color: #fff;
+    font-size: 1rem; font-weight: 800; cursor: pointer;
+    box-shadow: 0 6px 18px rgba(16,185,129,0.42); display: grid; place-items: center;
+  }
+  .vp-bnav-mic.listening { background: linear-gradient(135deg, #dc2626, #ef4444); animation: pulseMic 1s infinite; }
+  @keyframes pulseMic { 0%,100% { transform: scale(1); } 50% { transform: scale(1.09); } }
+
+
+  .vp-bnav-mic-main {
+    background: linear-gradient(135deg, #059669, #10b981) !important;
+    font-size: 1.35rem !important;
+    box-shadow: 0 8px 22px rgba(16,185,129,0.45) !important;
+  }
+  .vp-bnav-mic-main.listening {
+    background: linear-gradient(135deg, #dc2626, #ef4444) !important;
+    animation: pulseMic 1s infinite;
+    box-shadow: 0 8px 22px rgba(239,68,68,0.55) !important;
+  }
+
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo" id="app-logo">VP</div>
+      <h1 id="app-title">Gastos Diários</h1>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn-menu" id="menu-toggle-btn" onclick="toggleAppMenu(event)" aria-expanded="false" aria-controls="app-menu-drawer">
+        <span>☰</span><span>Menu</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="menu-backdrop" id="app-menu-backdrop" onclick="closeAppMenu()"></div>
+  <nav class="menu-drawer" id="app-menu-drawer" aria-label="Menu do aplicativo">
+    <div class="menu-account-box">
+      <div class="menu-account-status" id="auth-status-label">Modo Local</div>
+      <div class="menu-account-email" id="menu-account-email">Sem conta conectada</div>
+    </div>
+    <button type="button" class="menu-item" id="auth-btn" onclick="closeAppMenu(); openAuthModal();"><span>👤 Conta / Entrar</span><span style="color:var(--muted);">›</span></button>
+    <button type="button" class="menu-item danger" id="menu-logout-btn" onclick="closeAppMenu(); signOutFirebase();" style="display:none;"><span>🚪 Sair da conta</span><span style="color:var(--muted);">›</span></button>
+    <div class="menu-divider"></div>
+    <button type="button" class="menu-item" onclick="closeAppMenu(); setWallet('taxi');"><span>🚕 Taxímetro e cálculo de ganho</span><span style="color:var(--muted);">›</span></button>
+    <div class="menu-divider"></div>
+    <button type="button" class="menu-item" onclick="closeAppMenu(); document.getElementById('csv-import-input').click();"><span>📥 Importar CSV</span><span style="color:var(--muted);">›</span></button>
+    <input type="file" id="csv-import-input" accept=".csv,text/csv" style="display:none;" onchange="importCSVFile(event)">
+    <button type="button" class="menu-item" onclick="closeAppMenu(); exportCSV();"><span>📤 Exportar CSV</span><span style="color:var(--muted);">›</span></button>
+    <button type="button" class="menu-item" onclick="closeAppMenu(); exportJSONBackup();"><span>💾 Backup JSON</span><span style="color:var(--muted);">›</span></button>
+    <button type="button" class="menu-item" onclick="closeAppMenu(); document.getElementById('json-import-input').click();"><span>♻ Restaurar JSON</span><span style="color:var(--muted);">›</span></button>
+    <input type="file" id="json-import-input" accept=".json,application/json" style="display:none;" onchange="importJSONBackup(event)">
+    <button type="button" class="menu-item" onclick="closeAppMenu(); openCustomizeModal();"><span>⚙ Personalizar</span><span style="color:var(--muted);">›</span></button>
+    <button type="button" class="menu-item" onclick="closeAppMenu(); openCloudModal();"><span>☁ Nuvem Firebase</span><span style="color:var(--muted);">›</span></button>
+    <button type="button" class="menu-item" id="menu-premium-btn" onclick="closeAppMenu(); openPremiumModal();" style="display:none;color:#fbbf24;"><span>★ Remover anúncios (Premium)</span><span style="color:#fbbf24;">›</span></button>
+  </nav>
+
+  <div class="wallet-bar">
+    <button type="button" class="wallet-btn active" id="w-btn-work" onclick="setWallet('work')">🚗 Trabalho (KM / Carro)</button>
+    <button type="button" class="wallet-btn" id="w-btn-personal" onclick="setWallet('personal')">🏠 Pessoal (Boletos / Casa)</button>
+  </div>
+
+  <div class="top-actions" id="work-top-actions">
+    <div class="action-col">
+      <button class="btn-big btn-income" id="btn-work-income" onclick="openEntryModal('ganho', getDefaultCat('work', 'ganho'))">+ NOVO GANHO</button>
+      <div class="sub-grid-2" id="work-income-chips"></div>
+    </div>
+    <div class="action-col">
+      <button class="btn-big btn-expense" id="btn-work-expense" onclick="openEntryModal('combustivel', getDefaultCat('work', 'gasto'))">− NOVO GASTO</button>
+      <div class="sub-grid-3" id="work-expense-chips"></div>
+    </div>
+  </div>
+
+  <div class="top-actions" id="personal-top-actions" style="display:none;">
+    <div class="action-col">
+      <button class="btn-big btn-income" id="btn-pers-income" onclick="openEntryModal('ganho', getDefaultCat('personal', 'ganho'), 'personal')">+ ENTRADA PESSOAL</button>
+      <div class="sub-grid-2" id="pers-income-chips"></div>
+    </div>
+    <div class="action-col">
+      <button class="btn-big btn-expense" id="btn-pers-expense" onclick="openEntryModal('despesa', getDefaultCat('personal', 'gasto'), 'personal')">− CONTA / BOLETO</button>
+      <div class="sub-grid-3" id="pers-expense-chips"></div>
+    </div>
+  </div>
+
+  <div class="kpi-rings-grid" id="work-kpis">
+    <div class="kpi-ring-card">
+      <div class="ring-box">
+        <svg class="ring-svg" viewBox="0 0 84 84">
+          <circle class="ring-track" cx="42" cy="42" r="34"></circle>
+          <circle class="ring-fill" id="ring-ganhos" cx="42" cy="42" r="34" stroke="#10b981" stroke-dasharray="213.63" stroke-dashoffset="213.63"></circle>
+        </svg>
+        <div class="ring-center" id="ring-ganhos-pct">0%</div>
+      </div>
+      <div class="kpi-ring-label">Ganhos Totais</div>
+      <div class="kpi-ring-val text-green" id="kpi-ganhos">R$ 0,00</div>
+      <div class="kpi-ring-sub" id="kpi-ganhos-sub">Período atual</div>
+    </div>
+    <div class="kpi-ring-card">
+      <div class="ring-box">
+        <svg class="ring-svg" viewBox="0 0 84 84">
+          <circle class="ring-track" cx="42" cy="42" r="34"></circle>
+          <circle class="ring-fill" id="ring-manut" cx="42" cy="42" r="34" stroke="#ef4444" stroke-dasharray="213.63" stroke-dashoffset="213.63"></circle>
+        </svg>
+        <div class="ring-center" id="ring-manut-pct">0%</div>
+      </div>
+      <div class="kpi-ring-label">Manutenção</div>
+      <div class="kpi-ring-val text-red" id="kpi-manutencao">R$ 0,00</div>
+      <div class="kpi-ring-sub">Serviços / peças</div>
+    </div>
+    <div class="kpi-ring-card">
+      <div class="ring-box">
+        <svg class="ring-svg" viewBox="0 0 84 84">
+          <circle class="ring-track" cx="42" cy="42" r="34"></circle>
+          <circle class="ring-fill" id="ring-comb" cx="42" cy="42" r="34" stroke="#f59e0b" stroke-dasharray="213.63" stroke-dashoffset="213.63"></circle>
+        </svg>
+        <div class="ring-center" id="ring-comb-pct">0%</div>
+      </div>
+      <div class="kpi-ring-label">Gastos Combustível</div>
+      <div class="kpi-ring-val text-amber" id="kpi-combustivel">R$ 0,00</div>
+      <div class="kpi-ring-sub" id="kpi-comb-sub">Ciclo combustível</div>
+    </div>
+    <div class="kpi-ring-card">
+      <div class="ring-box">
+        <svg class="ring-svg" viewBox="0 0 84 84">
+          <circle class="ring-track" cx="42" cy="42" r="34"></circle>
+          <circle class="ring-fill" id="ring-saldo" cx="42" cy="42" r="34" stroke="#3b82f6" stroke-dasharray="213.63" stroke-dashoffset="213.63"></circle>
+        </svg>
+        <div class="ring-center" id="ring-saldo-pct">0%</div>
+      </div>
+      <div class="kpi-ring-label">Saldo Líquido</div>
+      <div class="kpi-ring-val text-blue" id="kpi-saldo">R$ 0,00</div>
+      <div class="kpi-ring-sub" id="kpi-gain-per-km-sub">R$ 0,00/km</div>
+    </div>
+  </div>
+
+  <section class="vp-kpi-km" id="main-gain-km-banner" aria-label="Ganho por quilômetro">
+    <div>
+      <div class="vp-kpi-km__label" id="main-gain-km-label">Ganho / KM</div>
+      <div class="vp-kpi-km__formula" id="main-gain-km-formula">R$ 0,00 ÷ 0 km</div>
+    </div>
+    <div class="vp-kpi-km__value" id="main-gain-km-value">R$ 0,00/km</div>
+  </section>
+
+  <div class="kpi-rings-grid" id="personal-kpis" style="display:none;">
+    <div class="kpi-ring-card">
+      <div class="ring-box"><svg class="ring-svg" viewBox="0 0 84 84"><circle class="ring-track" cx="42" cy="42" r="34"></circle><circle class="ring-fill" id="pring-base" cx="42" cy="42" r="34" stroke="#10b981" stroke-dasharray="213.63" stroke-dashoffset="213.63"></circle></svg><div class="ring-center" id="pring-base-pct">100%</div></div>
+      <div class="kpi-ring-label">Base Trabalho</div><div class="kpi-ring-val text-green" id="pkpi-ganhos">R$ 0,00</div><div class="kpi-ring-sub" id="pkpi-ganhos-sub">Saldo líquido</div>
+    </div>
+    <div class="kpi-ring-card">
+      <div class="ring-box"><svg class="ring-svg" viewBox="0 0 84 84"><circle class="ring-track" cx="42" cy="42" r="34"></circle><circle class="ring-fill" id="pring-gastos" cx="42" cy="42" r="34" stroke="#ef4444" stroke-dasharray="213.63" stroke-dashoffset="213.63"></circle></svg><div class="ring-center" id="pring-gastos-pct">0%</div></div>
+      <div class="kpi-ring-label">Gastos Casa</div><div class="kpi-ring-val text-red" id="pkpi-gastos">R$ 0,00</div><div class="kpi-ring-sub">Boletos / contas</div>
+    </div>
+    <div class="kpi-ring-card">
+      <div class="ring-box"><svg class="ring-svg" viewBox="0 0 84 84"><circle class="ring-track" cx="42" cy="42" r="34"></circle><circle class="ring-fill" id="pring-saldo" cx="42" cy="42" r="34" stroke="#3b82f6" stroke-dasharray="213.63" stroke-dashoffset="213.63"></circle></svg><div class="ring-center" id="pring-saldo-pct">0%</div></div>
+      <div class="kpi-ring-label">Saldo Final</div><div class="kpi-ring-val text-blue" id="pkpi-saldo">R$ 0,00</div><div class="kpi-ring-sub">Após contas</div>
+    </div>
+    <div class="kpi-ring-card">
+      <div class="ring-box"><svg class="ring-svg" viewBox="0 0 84 84"><circle class="ring-track" cx="42" cy="42" r="34"></circle><circle class="ring-fill" id="pring-count" cx="42" cy="42" r="34" stroke="#ef4444" stroke-dasharray="213.63" stroke-dashoffset="213.63"></circle></svg><div class="ring-center" id="pkpi-count">0%</div></div>
+      <div class="kpi-ring-label">Gastos Total</div><div class="kpi-ring-val text-red" id="pkpi-total-gastos">R$ 0,00</div><div class="kpi-ring-sub">Trabalho + Pessoal</div>
+    </div>
+  </div>
+
+  <div class="section taximeter-panel" id="taxi-section">
+    <div class="section-title">
+      <div><span>Taxímetro Automático (Módulo Independente)</span><div class="subtitle" id="taxi-gps-status" style="margin-top:2px;">GPS: aguardando</div></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="btn-sm" onclick="setWallet('work')">← Voltar</button>
+        <button type="button" class="btn-sm" id="taxi-config-toggle-btn" onclick="toggleTaxiConfigMenu()" style="display:inline-flex;align-items:center;gap:6px;border-color:#3b82f6;background:#172554;color:#eff6ff;"><span>⚙</span><span>Tarifas</span></button>
+      </div>
+    </div>
+    <div id="taxi-config-panel" style="display:none;background:#0b1120;border:1px solid #334155;border-radius:12px;padding:12px;margin-bottom:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><span style="font-size:0.9rem;font-weight:700;color:#e2e8f0;">Configuração de Tarifas (Independentes)</span><button type="button" class="btn-xs" onclick="toggleTaxiConfigMenu()">Fechar ✕</button></div>
+      <div style="border:1px solid #1e3a8a;border-radius:10px;padding:10px;margin-bottom:10px;">
+        <div style="font-size:0.8rem;font-weight:700;color:#60a5fa;margin-bottom:8px;">Bandeira 1</div>
+        <div class="taxi-config-grid" style="margin-top:0;">
+          <div class="form-group"><label>Bandeirada Band. 1 (R$)</label><input type="number" step="0.01" id="cfg-taxi-base" value="6.00" onchange="saveTaxiConfig()"></div>
+          <div class="form-group"><label>Valor por KM Band. 1 (R$)</label><input type="number" step="0.01" id="cfg-taxi-km" value="3.50" onchange="saveTaxiConfig()"></div>
+          <div class="form-group"><label>Min. parado Band. 1 (R$)</label><input type="number" step="0.01" id="cfg-taxi-wait" value="0.80" onchange="saveTaxiConfig()"></div>
+          <div class="form-group"><label>Valor mínimo Band. 1 (R$)</label><input type="number" step="0.01" id="cfg-taxi-min" value="0.00" onchange="saveTaxiConfig()"></div>
+        </div>
+      </div>
+      <div style="border:1px solid #78350f;border-radius:10px;padding:10px;margin-bottom:10px;">
+        <div style="font-size:0.8rem;font-weight:700;color:#fbbf24;margin-bottom:8px;">Bandeira 2</div>
+        <div class="taxi-config-grid" style="margin-top:0;">
+          <div class="form-group"><label>Bandeirada Band. 2 (R$)</label><input type="number" step="0.01" id="cfg-taxi-base2" value="7.80" onchange="saveTaxiConfig()"></div>
+          <div class="form-group"><label>Valor por KM Band. 2 (R$)</label><input type="number" step="0.01" id="cfg-taxi-km2" value="4.55" onchange="saveTaxiConfig()"></div>
+          <div class="form-group"><label>Min. parado Band. 2 (R$)</label><input type="number" step="0.01" id="cfg-taxi-wait2" value="1.04" onchange="saveTaxiConfig()"></div>
+          <div class="form-group"><label>Valor mínimo Band. 2 (R$)</label><input type="number" step="0.01" id="cfg-taxi-min2" value="0.00" onchange="saveTaxiConfig()"></div>
+        </div>
+      </div>
+      <div class="taxi-config-grid" style="margin-top:0;">
+        <div class="form-group"><label>Limiar parado (km/h)</label><input type="number" step="0.5" id="cfg-taxi-threshold" value="5" onchange="saveTaxiConfig()"></div>
+        <div class="form-group"><label>Passo de contagem (R$)</label><input type="number" step="0.05" min="0.01" id="cfg-taxi-step" value="0.40" onchange="saveTaxiConfig()"></div>
+      </div>
+    </div>
+    <div class="taxi-controls-top">
+      <button type="button" class="btn-primary" id="taxi-start-btn" style="padding:14px 12px;font-size:1rem;" onclick="startTaxi()">Iniciar corrida</button>
+      <button type="button" class="btn-sm" style="background:#059669;border:none;color:#fff;font-weight:700;padding:14px 12px;font-size:1rem;" onclick="finishTaxiToEntries()">Finalizar</button>
+    </div>
+    <div class="taxi-display"><div class="subtitle">Valor da Corrida</div><div class="taxi-total" id="taxi-fare">R$ 0,00</div><div class="subtitle" id="taxi-breakdown">Bandeirada + 0,00 km + 00:00 parado</div></div>
+    <div class="taxi-grid">
+      <div class="card"><div class="card-label">Distância</div><div class="card-val text-blue" id="taxi-km">0,00 km</div></div>
+      <div class="card"><div class="card-label">Tempo Parado</div><div class="card-val text-amber" id="taxi-stopped">00:00</div></div>
+      <div class="card"><div class="card-label">Velocidade</div><div class="card-val" id="taxi-speed">0 km/h</div></div>
+      <div class="card"><div class="card-label">Bandeira</div><select id="taxi-flag" onchange="recalcTaxiFare()" style="width:100%;margin-top:4px;"><option value="1">Bandeira 1</option><option value="2">Bandeira 2</option></select></div>
+    </div>
+    <div class="taxi-controls-bottom"><button type="button" class="btn-sm" id="taxi-more-btn" onclick="toggleTaxiMoreMenu()" style="width:100%;padding:12px 14px;font-weight:700;border-color:#3b82f6;background:#172554;color:#eff6ff;">☰ Mais funções do taxímetro (Parado, +1 km, Zerar, Recibo)</button></div>
+    <div class="taxi-est-box" id="taxi-estimator-box" style="margin-top:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;"><div><strong style="font-size:0.95rem;color:#93c5fd;">Estimativa Média (Destino A → Destino B)</strong><div class="subtitle">Calcula distância, tempo estimado e valor médio na Bandeira 1 e Bandeira 2</div></div><span class="subtitle" id="taxi-est-status">Sem consulta</span></div>
+      <div class="taxi-est-grid">
+        <div class="form-group" style="margin-bottom:0;"><label>Origem (Destino A)</label><input type="text" id="taxi-origin" placeholder="Ex: Aeroporto de Vitória"></div>
+        <div class="form-group" style="margin-bottom:0;"><label>Destino (Destino B)</label><input type="text" id="taxi-dest" placeholder="Ex: Praia do Canto, Vila Velha"></div>
+        <button type="button" class="btn-primary" id="taxi-est-btn" onclick="estimateTaxiRouteAB()">Calcular média</button>
+      </div>
+      <div class="taxi-est-result" id="taxi-est-result" style="display:none;">
+        <div class="card"><div class="card-label">Distância / Tempo</div><div class="card-val text-blue" id="taxi-est-dist">—</div><div class="subtitle" id="taxi-est-dur" style="margin-top:4px;">—</div></div>
+        <div class="card"><div class="card-label">Média Bandeira 1</div><div class="card-val text-green" id="taxi-est-b1">R$ 0,00</div><div class="subtitle" id="taxi-est-b1-range" style="margin-top:4px;">Faixa —</div></div>
+        <div class="card"><div class="card-label">Média Bandeira 2</div><div class="card-val text-amber" id="taxi-est-b2">R$ 0,00</div><div class="subtitle" id="taxi-est-b2-range" style="margin-top:4px;">Faixa —</div></div>
+      </div>
+    </div>
+    <div class="taxi-more-panel" id="taxi-more-panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><span style="font-size:0.85rem;font-weight:700;color:#e2e8f0;">Funções do Taxímetro</span><button type="button" class="btn-xs" onclick="toggleTaxiMoreMenu()">Fechar ✕</button></div>
+      <div class="taxi-controls">
+        <button type="button" class="btn-sm" id="taxi-stop-toggle-btn" onclick="toggleTaxiStopped()">Marcar parado</button>
+        <button type="button" class="btn-sm" onclick="addManualTaxiKm(1)">+1 km (teste/manual)</button>
+        <button type="button" class="btn-sm" onclick="openLastTaxiReceipt()">Ver último recibo</button>
+        <button type="button" class="btn-sm" onclick="resetTaxi()">Zerar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="vp-ad-banner"><a id="vp-ad-link" href="#" target="_blank" rel="noopener noreferrer"><img id="vp-ad-img" src="" alt="Publicidade"><div style="flex:1;min-width:0;"><span class="ad-badge">Patrocinado</span><div id="vp-ad-texto"></div></div><span style="font-size:18px;color:#60a5fa;font-weight:bold;">›</span></a></div>
+
+  <div class="section" id="period-report-hub" style="margin-top:-8px;padding:12px 14px;">
+    <div class="section-title">
+      <span>Relatórios por Período</span>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+        <button class="btn-sm" id="rep-btn-day" onclick="setReportPeriod('day')">Diário</button>
+        <button class="btn-sm" id="rep-btn-week" onclick="setReportPeriod('week')">Semanal</button>
+        <button class="btn-sm" id="rep-btn-biweek" onclick="setReportPeriod('biweek')">Quinzenal</button>
+        <button class="btn-sm" id="rep-btn-month" onclick="setReportPeriod('month')">Mensal</button>
+        <button class="btn-sm" id="rep-btn-year" onclick="setReportPeriod('year')">Anual</button>
+        <button class="btn-sm" id="rep-btn-custom" onclick="setReportPeriod('custom')">Personalizado</button>
+      </div>
+    </div>
+    <div class="filters" style="margin-bottom:12px;align-items:center;">
+      <select id="rep-filter-key" onchange="onReportKeyChange()" style="flex:1;min-width:180px;"><option value="latest">Mais recente</option></select>
+      <div id="rep-custom-range" style="display:none;gap:8px;flex-wrap:wrap;align-items:center;width:100%;">
+        <label style="font-size:0.78rem;color:var(--muted);">De:</label>
+        <input type="date" id="rep-date-start" onchange="onReportCustomRangeChange()">
+        <label style="font-size:0.78rem;color:var(--muted);">Até:</label>
+        <input type="date" id="rep-date-end" onchange="onReportCustomRangeChange()">
+      </div>
+    </div>
+    <button type="button" class="more-details-btn" id="rep-more-btn" onclick="toggleRepDetails()">▾ Ver mais detalhes (Resumo Mensal, Custos Fixos, Manutenção, KM, Consumo por Ciclo)</button>
+    <div class="more-details-panel" id="rep-more-panel">
+      <div class="cards" style="margin-bottom:12px;">
+        <div class="card"><div class="card-label">Odômetro Atual</div><div class="card-val" id="kpi-km">0 km</div></div>
+        <div class="card"><div class="card-label" id="rep-label-fuel">Combustível (Período)</div><div class="card-val text-amber" id="rep-fuel-total">R$ 0,00</div></div>
+        <div class="card"><div class="card-label" id="rep-label-alcool">Álcool / Etanol</div><div class="card-val text-amber" id="rep-alcool-total">R$ 0,00</div><div class="subtitle" id="rep-alcool-fpk" style="margin-top:4px;">R$ 0,00/km</div></div>
+        <div class="card"><div class="card-label" id="rep-label-gasolina">Gasolina</div><div class="card-val text-amber" id="rep-gasolina-total">R$ 0,00</div><div class="subtitle" id="rep-gasolina-fpk" style="margin-top:4px;">R$ 0,00/km</div></div>
+        <div class="card"><div class="card-label" id="rep-label-km">KM Rodado (Período)</div><div class="card-val" id="rep-km-total">0 km</div></div>
+        <div class="card"><div class="card-label" id="rep-label-fpk">Combustível / KM</div><div class="card-val text-blue" id="rep-fuel-per-km">R$ 0,00/km</div></div>
+        <div class="card"><div class="card-label" id="rep-label-gpk">Ganho / KM</div><div class="card-val text-green" id="rep-gain-per-km">R$ 0,00/km</div><div class="subtitle" id="rep-gain-per-km-sub" style="margin-top:4px;">Ganhos ÷ KM rodado</div></div>
+        <div class="card"><div class="card-label" id="rep-label-npk">Lucro Líquido / KM</div><div class="card-val text-blue" id="rep-net-per-km">R$ 0,00/km</div><div class="subtitle" id="rep-net-per-km-sub" style="margin-top:4px;">Saldo ÷ KM rodado</div></div>
+        <div class="card"><div class="card-label" id="rep-label-alcool-price">Preço Litro Álcool</div><div class="card-val text-amber" id="rep-alcool-price">R$ 0,00/L</div><div class="subtitle" id="rep-alcool-liters" style="margin-top:4px;">0,0 L</div></div>
+        <div class="card"><div class="card-label" id="rep-label-kml">Consumo Real (Ciclo Tanque)</div><div class="card-val text-green" id="rep-km-per-liter">0,00 km/L</div><div class="subtitle" id="rep-fuel-liters" style="margin-top:4px;">0,00 L acumulados</div></div>
+      </div>
+      <div class="cards" id="rep-cat-breakdown" style="margin-bottom:12px;">
+        <div class="card"><div class="card-label">Ganhos — Uber/99</div><div class="card-val text-green" id="rep-cat-uber99">R$ 0,00</div></div>
+        <div class="card"><div class="card-label">Ganhos — Táxi/particular</div><div class="card-val text-green" id="rep-cat-taxipart">R$ 0,00</div></div>
+        <div class="card"><div class="card-label">Gastos Totais</div><div class="card-val text-red" id="kpi-gastos">R$ 0,00</div></div>
+        <div class="card"><div class="card-label">Status do Tanque</div><div class="card-val text-blue" id="rep-tank-status">Parcial</div><div class="subtitle" id="rep-tank-sub" style="margin-top:4px;">Marque Tanque cheio para fechar ciclo</div></div>
+      </div>
+      <div class="section work-only"><div class="section-title"><span>Resumo Mensal</span></div><div class="table-wrap"><table id="monthly-table"><thead><tr><th>Mês</th><th class="num">Ganhos</th><th class="num">Álcool</th><th class="num">Gasolina</th><th class="num">Despesas</th><th class="num">Serviços</th><th class="num">Saldo</th></tr></thead><tbody></tbody></table></div></div>
+      <div class="section" id="recurring-section"><div class="section-title"><span id="recurring-section-title">Custos Fixos Recorrentes</span><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn-sm" onclick="applyRecurringNow()">Lançar pendentes agora</button><button class="btn-primary" style="padding:8px 12px;font-size:0.85rem;" onclick="openRecurringModal()">+ Novo custo fixo</button></div></div><div class="table-wrap"><table id="recurring-table"><thead><tr><th>Descrição</th><th>Carteira / Cat.</th><th class="num">Valor/mês</th><th>Progresso</th><th>Dia</th><th class="num">Ações</th></tr></thead><tbody></tbody></table></div></div>
+      <div class="section work-only" id="maintenance-section"><div class="section-title"><span>Controle de Manutenção (KM e Tempo Restante)</span><button class="btn-sm" onclick="openMaintModal()">Configurar / Registrar Troca</button></div><div class="maint-grid" id="maint-grid"></div></div>
+    </div>
+    <div class="table-wrap"><table id="period-table"><thead><tr><th>Período</th><th class="num">Ganhos</th><th class="num">Álcool</th><th class="num">Gasolina</th><th class="num">KM Rodado</th><th class="num">Ganho/KM</th><th class="num">Lucro/KM</th><th class="num">R$/KM Comb.</th><th class="num">R$/L Álcool</th><th class="num">KM/L (Ciclo)</th><th class="num">Despesas</th><th class="num">Serviços</th><th class="num">Saldo</th></tr></thead><tbody></tbody></table></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title"><span>Lançamentos</span><span class="subtitle" id="count-label">0 registros</span></div>
+    <div class="filters">
+      <select id="filter-month" onchange="render()"><option value="all">Todos os meses</option></select>
+      <select id="filter-type" onchange="render()"><option value="all">Todos os tipos</option><option value="ganho">Ganhos</option><option value="combustivel">Combustível</option><option value="despesa">Despesas</option><option value="servico">Serviços</option></select>
+    </div>
+    <div class="table-wrap"><table id="entries-table"><thead><tr><th>Data</th><th>Tipo</th><th>Descrição</th><th class="num">KM</th><th class="num">Valor</th><th class="num">Ações</th></tr></thead><tbody></tbody></table></div>
+  </div>
+
+  <div class="vp-footer-link" id="footer-taxi-link"><button type="button" onclick="setWallet('taxi')">Taxímetro e cálculo de ganho</button></div>
+
+  <div class="modal-backdrop" id="entry-modal"><div class="modal"><h2 id="entry-modal-title">Novo Lançamento</h2><div class="form-group"><label>Carteira</label><select id="m-wallet" onchange="syncCategoryOptions()"><option value="work">Trabalho (KM / Carro)</option><option value="personal">Pessoal (Casa / Boletos)</option></select></div><div class="form-group"><label>Tipo</label><select id="m-type" onchange="syncCategoryOptions()"><option value="combustivel">Combustível</option><option value="despesa">Outros / Despesa</option><option value="servico">Serviço / Manutenção</option><option value="ganho">Ganho</option></select></div><div class="form-group"><label>Categoria</label><select id="m-category"></select></div><div class="form-group"><label>Data</label><input type="date" id="m-date"></div><div class="form-group"><label id="m-value-label">Valor (R$)</label><input type="number" step="0.01" id="m-value" placeholder="0,00" oninput="recalcFuelModal()"></div><div id="m-fuel-calc-box" style="display:none;background:#0b1120;border:1px solid #334155;border-radius:10px;padding:10px;margin-bottom:12px;"><div class="form-group" style="margin-bottom:8px;"><label>Valor do litro do combustível (R$/L)</label><input type="number" step="0.001" id="m-unit-price" placeholder="Ex: 4,50" oninput="recalcFuelModal()"></div><div style="display:flex;justify-content:space-between;align-items:center;font-size:0.88rem;gap:8px;flex-wrap:wrap;margin-bottom:8px;"><span style="color:var(--muted);">Litros calculados (Valor ÷ R$/L):</span><strong class="text-amber" id="m-calc-liters">0,00 L</strong></div><label style="display:flex;align-items:center;gap:8px;font-size:0.85rem;color:#e2e8f0;cursor:pointer;"><input type="checkbox" id="m-full-tank" style="width:auto;"><span>Tanque cheio (fecha ciclo de consumo km/L)</span></label><input type="hidden" id="m-liters"></div><div class="form-group"><label id="m-km-label">Odômetro (KM)</label><input type="number" id="m-km" placeholder="Ex: 127994"><div class="subtitle" id="m-km-hint" style="margin-top:2px;">Nota: KM em Ganhos atualiza o odômetro/turno, mas NÃO entra no cálculo de km/L do combustível.</div></div><div class="form-group"><label>Descrição / Posto / Obs</label><input type="text" id="m-desc" placeholder="Ex: Uber, Posto Gentil..."></div><div class="modal-actions"><button class="btn-sm" onclick="closeModal('entry-modal')">Cancelar</button><button class="btn-primary" onclick="saveEntry()">Salvar</button></div></div></div>
+  <div class="modal-backdrop" id="auth-modal"><div class="modal"><h2>Entrar na Conta</h2><p style="font-size:0.82rem;color:var(--muted);margin-bottom:10px;">Dados isolados por conta na nuvem (<code>users/{uid}</code>).</p><div class="form-group"><label>E-mail</label><input type="email" id="auth-email" placeholder="seu@email.com"></div><div class="form-group"><label>Senha (mín. 6 caracteres)</label><input type="password" id="auth-password" placeholder="••••••••"></div><div id="auth-error" style="color:#f87171;font-size:0.8rem;min-height:18px;margin-bottom:8px;"></div><div class="modal-actions" style="justify-content:space-between;"><button class="btn-sm" id="auth-logout-btn" onclick="signOutFirebase()" style="display:none;">Sair da conta</button><div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn-sm" onclick="closeModal('auth-modal')">Modo Local</button><button class="btn-sm" onclick="registerFirebase()">Criar conta</button><button class="btn-primary" onclick="loginFirebase()">Entrar</button></div></div></div></div>
+  <div class="modal-backdrop" id="cloud-modal"><div class="modal"><h2>Nuvem Firebase</h2><p style="font-size:0.82rem;color:var(--muted);margin-bottom:10px;">JSON de configuração local de referência.</p><div class="form-group"><textarea id="fb-config" rows="6"></textarea></div><div class="modal-actions"><button class="btn-sm" onclick="closeModal('cloud-modal')">Fechar</button><button class="btn-primary" onclick="saveCloudConfig()">Salvar Config</button></div></div></div>
+  <div class="modal-backdrop" id="maint-modal"><div class="modal"><h2>Atualizar Manutenção</h2><div class="form-group"><label>Item</label><select id="mnt-item" onchange="loadMaintModalFields()"><option value="oleo_motor">Óleo de motor</option><option value="oleo_cambio">Óleo de câmbio</option><option value="pastilha_dianteira">Pastilha de freio dianteira</option><option value="pastilha_traseira">Pastilha de freio traseira</option><option value="pneu_dianteiro">Pneu dianteiro</option><option value="pneu_traseiro">Pneu traseiro</option></select></div><div class="form-group"><label>Data da última troca</label><input type="date" id="mnt-date"></div><div class="form-group"><label>Odômetro da troca (KM)</label><input type="number" id="mnt-km"></div><div class="form-group"><label>Meta de vida útil (KM)</label><input type="number" id="mnt-life"></div><div class="modal-actions"><button class="btn-sm" onclick="closeModal('maint-modal')">Cancelar</button><button class="btn-primary" onclick="saveMaintConfig()">Salvar</button></div></div></div>
+  <div class="modal-backdrop" id="recurring-modal"><div class="modal"><h2 id="rec-modal-title">Novo Custo Fixo Recorrente</h2><div class="form-group"><label>Carteira de destino (obrigatória)</label><select id="rec-wallet"><option value="work">🚗 Trabalho (KM / Carro)</option><option value="personal">🏠 Pessoal (Boletos / Casa)</option></select></div><div class="form-group"><label>Descrição</label><input type="text" id="rec-desc" placeholder="Ex: Parcela carro, Aluguel"></div><div class="form-group"><label>Categoria</label><select id="rec-category"><option value="Aluguel">Aluguel</option><option value="Água">Água</option><option value="Luz">Luz</option><option value="Telefone">Telefone</option><option value="Boleto">Boleto</option><option value="Parcela do veículo">Parcela do veículo</option><option value="Seguro">Seguro</option><option value="IPVA / Licenciamento">IPVA / Licenciamento</option><option value="Outros">Outros</option></select></div><div class="form-group"><label>Valor mensal (R$)</label><input type="number" step="0.01" id="rec-value" placeholder="Ex: 1000,00"></div><div class="form-group"><label>Dia do vencimento (1 a 28)</label><input type="number" min="1" max="28" id="rec-day" value="10"></div><div class="form-group"><label>Data de início (YYYY-MM-DD)</label><input type="date" id="rec-start"></div><div class="form-group"><label>Total de parcelas (vazio = contínuo)</label><input type="number" min="1" id="rec-installments" placeholder="Ex: 48"></div><div class="modal-actions"><button class="btn-sm" onclick="closeModal('recurring-modal')">Cancelar</button><button class="btn-primary" onclick="saveRecurringRule()">Salvar</button></div></div></div>
+  <div class="modal-backdrop" id="customize-modal"><div class="modal" style="max-width:480px;"><h2>⚙ Personalizar Aplicativo</h2><div class="sub-grid-2" style="gap:8px;"><div class="form-group"><label>Logo (sigla)</label><input type="text" id="cfg-logo" maxlength="4"></div><div class="form-group"><label>Cor principal</label><input type="color" id="cfg-accent" value="#2563eb" style="height:38px;padding:2px 4px;"></div></div><div class="form-group"><label>Título do App</label><input type="text" id="cfg-title"></div><div class="form-group"><label>Subtítulo / Cliente</label><input type="text" id="cfg-subtitle"></div><div class="form-group"><label>Capacidade do tanque (L, opcional)</label><input type="number" step="0.1" id="cfg-tank-cap" placeholder="Ex: 50"></div><div class="sub-grid-2" style="gap:8px;"><div class="form-group"><label>Nome Carteira 1</label><input type="text" id="cfg-wallet-work"></div><div class="form-group"><label>Nome Carteira 2</label><input type="text" id="cfg-wallet-pers"></div></div><div class="form-group"><label>Categorias Ganhos — Trabalho</label><input type="text" id="cfg-cat-wg"></div><div class="form-group"><label>Categorias Combustível — Trabalho</label><input type="text" id="cfg-cat-wf"></div><div class="form-group"><label>Outras Despesas — Trabalho</label><input type="text" id="cfg-cat-wd"></div><div class="form-group"><label>Categorias Entradas — Pessoal</label><input type="text" id="cfg-cat-pg"></div><div class="form-group"><label>Categorias Contas — Pessoal</label><input type="text" id="cfg-cat-pd"></div><div class="form-group" style="flex-direction:row;align-items:center;gap:8px;"><input type="checkbox" id="cfg-show-km" style="width:auto;"><label for="cfg-show-km" style="margin:0;color:var(--text);">Mostrar Odômetro / KM e Manutenção</label></div><div class="modal-actions" style="justify-content:space-between;"><button class="btn-sm" type="button" onclick="resetAppConfig()">Restaurar Padrão</button><div style="display:flex;gap:8px;"><button class="btn-sm" type="button" onclick="closeModal('customize-modal')">Cancelar</button><button class="btn-primary" type="button" onclick="saveCustomizeConfig()">Salvar</button></div></div></div></div>
+  <div class="modal-backdrop" id="taxi-receipt-modal" style="z-index:80;padding:12px;"><div class="receipt-modal"><div style="display:flex;justify-content:space-between;align-items:center;"><h2 style="font-size:1.15rem;color:#93c5fd;margin:0;">Recibo da Corrida</h2><span style="font-size:0.78rem;color:var(--muted);" id="rcpt-id">#001</span></div><div class="receipt-paper"><div class="receipt-row"><span style="color:var(--muted);">Data / Hora</span><strong id="rcpt-datetime">—</strong></div><div class="receipt-row"><span style="color:var(--muted);">Bandeira</span><strong id="rcpt-flag">Bandeira 1</strong></div><div class="receipt-row"><span style="color:var(--muted);">Distância</span><strong id="rcpt-km">0,00 km</strong></div><div class="receipt-row"><span style="color:var(--muted);">Tempo parado</span><strong id="rcpt-stopped">00:00</strong></div><div class="receipt-row"><span style="color:var(--muted);">Bandeirada</span><strong id="rcpt-base">R$ 0,00</strong></div><div class="receipt-row"><span style="color:var(--muted);">Valor KM</span><strong id="rcpt-km-val">R$ 0,00</strong></div><div class="receipt-row"><span style="color:var(--muted);">Valor parado</span><strong id="rcpt-wait-val">R$ 0,00</strong></div><div class="receipt-row"><span style="font-weight:700;">Total</span><span class="receipt-total" id="rcpt-total">R$ 0,00</span></div></div><div class="form-group" style="margin-bottom:8px;"><label>WhatsApp do cliente (opcional, com DDD)</label><input type="tel" id="rcpt-phone" placeholder="Ex: 27999999999" style="width:100%;"></div><div class="receipt-actions"><button type="button" class="receipt-btn-wa" onclick="sendTaxiReceiptWhatsApp()">Enviar recibo no WhatsApp</button><button type="button" class="receipt-btn-copy" onclick="copyTaxiReceipt()">Copiar texto</button><button type="button" class="receipt-btn-finish" onclick="closeTaxiReceiptModal()">Finalizar e voltar</button></div></div></div>
+
+<script>
+const STORAGE_KEY = 'vp_gasto_diario_v2';
+const MAINT_KEY = 'vp_maintenance_v1';
+const APP_CFG_KEY = 'vp_app_config_v1';
+const RECURRING_KEY = 'vp_recurring_v1';
+const TAXI_CFG_KEY = 'vp_taxi_cfg_v1';
+const APP_CFG_DEFAULTS = {
+  logo: 'VP', title: 'Gastos Diários', subtitle: '', accent: '#2563eb', tankCapacityL: 0,
+  walletWork: '🚗 Trabalho (KM / Carro)', walletPers: '🏠 Pessoal (Boletos / Casa)',
+  btnWorkIncome: '+ NOVO GANHO', btnWorkExpense: '− NOVO GASTO', btnPersIncome: '+ ENTRADA PESSOAL', btnPersExpense: '− CONTA / BOLETO', showKm: true,
+  cats: {
+    workGain: ['Uber/99', 'Táxi/particular'], workFuel: ['Álcool', 'Gasolina'], workExpense: ['Outros'],
+    persGain: ['Salário', 'Renda extra', 'Reembolso', 'Outros'],
+    persExpense: ['Aluguel', 'Água', 'Luz', 'Telefone', 'Boleto', 'Internet', 'Mercado', 'Saúde', 'Cartão', 'Transporte', 'Outros']
+  }
+};
+let appConfig = JSON.parse(JSON.stringify(APP_CFG_DEFAULTS));
+let entries = [], editingEntryId = null, activeWallet = 'work', reportPeriod = 'day', selectedReportKey = 'latest', customStartDate = '', customEndDate = '';
+window.vpIsPremium = false; window.vpBillingEnabled = false; window.vpAdData = null;
+let maintConfig = {}, recurringRules = [], editingRecurringId = null, isSavingEntry = false, lastSaveSignature = '', lastSaveAt = 0;
+
+function fmtBRL(v) { return (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+function fmtDate(d) { if (!d) return ''; const p = String(d).split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : d; }
+function parseList(str, fallback) { const arr = String(str || '').split(',').map(s => s.trim()).filter(Boolean); return arr.length ? arr : fallback; }
+function setRing(ringId, pctId, pct) {
+  const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
+  const circ = 2 * Math.PI * 34;
+  const ring = document.getElementById(ringId); if (ring) ring.style.strokeDashoffset = String(circ * (1 - clamped / 100));
+  const lbl = document.getElementById(pctId); if (lbl) lbl.textContent = `${Math.round(clamped)}%`;
+}
+function loadAppConfig() {
+  try { const raw = localStorage.getItem(APP_CFG_KEY); if (raw) { const p = JSON.parse(raw); appConfig = { ...APP_CFG_DEFAULTS, ...p, cats: { ...APP_CFG_DEFAULTS.cats, ...((p && p.cats) || {}) } }; } } catch (e) {}
+  window.appConfig = appConfig;
+}
+function getDefaultCat(wallet, kind) {
+  const c = (appConfig && appConfig.cats) || APP_CFG_DEFAULTS.cats;
+  if (wallet === 'personal') return kind === 'ganho' ? (c.persGain[0] || 'Salário') : (c.persExpense[0] || 'Aluguel');
+  return kind === 'ganho' ? (c.workGain[0] || 'Uber/99') : ((c.workFuel && c.workFuel[0]) || 'Álcool');
+}
+function applyAppConfig() {
+  const logoEl = document.getElementById('app-logo');
+  if (logoEl) { logoEl.textContent = appConfig.logo || 'VP'; logoEl.style.background = `linear-gradient(135deg, ${appConfig.accent || '#2563eb'}, #60a5fa)`; }
+  const titleEl = document.getElementById('app-title'); if (titleEl) titleEl.textContent = 'Gastos Diários';
+  document.title = 'Gastos Diários';
+  const subEl = document.getElementById('app-subtitle'); if (subEl) { subEl.textContent = ''; subEl.style.display = 'none'; }
+  const ww = document.getElementById('w-btn-work'); if (ww) ww.textContent = appConfig.walletWork || APP_CFG_DEFAULTS.walletWork;
+  const wp = document.getElementById('w-btn-personal'); if (wp) wp.textContent = appConfig.walletPers || APP_CFG_DEFAULTS.walletPers;
+  const c = appConfig.cats || APP_CFG_DEFAULTS.cats;
+  const renderChips = (boxId, list, type, wallet) => {
+    const box = document.getElementById(boxId); if (!box) return;
+    box.style.gridTemplateColumns = `repeat(${Math.min(3, Math.max(1, list.length))}, minmax(0, 1fr))`;
+    const wArg = wallet ? `, '${wallet}'` : '';
+    box.innerHTML = list.map(it => { const name = typeof it === 'string' ? it : it.name; const t = typeof it === 'string' ? type : it.type; return `<button class="btn-chip" onclick="openEntryModal('${t}', ${JSON.stringify(name).replace(/"/g,'&quot;')}${wArg})">${name.replace(/</g,'&lt;')}</button>`; }).join('');
+  };
+  renderChips('work-income-chips', c.workGain || [], 'ganho');
+  renderChips('work-expense-chips', (c.workFuel || []).map(n => ({ name: n, type: 'combustivel' })).concat((c.workExpense || []).map(n => ({ name: n, type: 'despesa' }))), 'combustivel');
+  renderChips('pers-income-chips', (c.persGain || []).slice(0, 3), 'ganho', 'personal');
+  renderChips('pers-expense-chips', (c.persExpense || []).slice(0, 3), 'despesa', 'personal');
+  const maintSec = document.getElementById('maintenance-section'); if (maintSec) maintSec.style.display = (activeWallet === 'work' && appConfig.showKm !== false) ? 'block' : 'none';
+}
+function openCustomizeModal() {
+  loadAppConfig();
+  document.getElementById('cfg-logo').value = appConfig.logo || 'VP'; document.getElementById('cfg-accent').value = appConfig.accent || '#2563eb';
+  document.getElementById('cfg-title').value = appConfig.title || ''; document.getElementById('cfg-subtitle').value = appConfig.subtitle || '';
+  document.getElementById('cfg-tank-cap').value = appConfig.tankCapacityL || ''; document.getElementById('cfg-wallet-work').value = appConfig.walletWork || '';
+  document.getElementById('cfg-wallet-pers').value = appConfig.walletPers || '';
+  const c = appConfig.cats || APP_CFG_DEFAULTS.cats;
+  document.getElementById('cfg-cat-wg').value = (c.workGain || []).join(', '); document.getElementById('cfg-cat-wf').value = (c.workFuel || []).join(', ');
+  document.getElementById('cfg-cat-wd').value = (c.workExpense || []).join(', '); document.getElementById('cfg-cat-pg').value = (c.persGain || []).join(', ');
+  document.getElementById('cfg-cat-pd').value = (c.persExpense || []).join(', '); document.getElementById('cfg-show-km').checked = appConfig.showKm !== false;
+  document.getElementById('customize-modal').style.display = 'flex';
+}
+function saveCustomizeConfig() {
+  appConfig = {
+    ...appConfig, logo: (document.getElementById('cfg-logo').value || 'VP').trim().slice(0, 4), accent: document.getElementById('cfg-accent').value || '#2563eb',
+    title: (document.getElementById('cfg-title').value || 'Controle Diário & KM').trim(), subtitle: (document.getElementById('cfg-subtitle').value || '').trim(),
+    tankCapacityL: parseFloat(document.getElementById('cfg-tank-cap').value || '0') || 0, walletWork: (document.getElementById('cfg-wallet-work').value || APP_CFG_DEFAULTS.walletWork).trim(),
+    walletPers: (document.getElementById('cfg-wallet-pers').value || APP_CFG_DEFAULTS.walletPers).trim(), showKm: document.getElementById('cfg-show-km').checked,
+    cats: { workGain: parseList(document.getElementById('cfg-cat-wg').value, APP_CFG_DEFAULTS.cats.workGain), workFuel: parseList(document.getElementById('cfg-cat-wf').value, APP_CFG_DEFAULTS.cats.workFuel), workExpense: parseList(document.getElementById('cfg-cat-wd').value, APP_CFG_DEFAULTS.cats.workExpense), persGain: parseList(document.getElementById('cfg-cat-pg').value, APP_CFG_DEFAULTS.cats.persGain), persExpense: parseList(document.getElementById('cfg-cat-pd').value, APP_CFG_DEFAULTS.cats.persExpense) }
+  };
+  localStorage.setItem(APP_CFG_KEY, JSON.stringify(appConfig)); window.appConfig = appConfig;
+  if (typeof window.vpCloudSyncDebounced === 'function') window.vpCloudSyncDebounced();
+  applyAppConfig(); syncCategoryOptions(); closeModal('customize-modal'); render();
+}
+function resetAppConfig() {
+  if (!confirm('Restaurar nomes e categorias padrão?')) return;
+  appConfig = JSON.parse(JSON.stringify(APP_CFG_DEFAULTS)); localStorage.setItem(APP_CFG_KEY, JSON.stringify(appConfig)); window.appConfig = appConfig;
+  if (typeof window.vpCloudSyncDebounced === 'function') window.vpCloudSyncDebounced();
+  applyAppConfig(); syncCategoryOptions(); closeModal('customize-modal'); render();
+}
+const MAINT_DEFAULTS = {
+  oleo_motor: { label: 'Óleo de motor', date: '', km: 0, lifeKm: 10000 }, oleo_cambio: { label: 'Óleo de câmbio', date: '', km: 0, lifeKm: 60000 },
+  pastilha_dianteira: { label: 'Pastilha de freio dianteira', date: '', km: 0, lifeKm: 40000 }, pastilha_traseira: { label: 'Pastilha de freio traseira', date: '', km: 0, lifeKm: 60000 },
+  pneu_dianteiro: { label: 'Pneu dianteiro', date: '', km: 0, lifeKm: 60000 }, pneu_traseiro: { label: 'Pneu traseiro', date: '', km: 0, lifeKm: 60000 }
+};
+function loadMaintConfig() { try { const raw = localStorage.getItem(MAINT_KEY); maintConfig = raw ? { ...MAINT_DEFAULTS, ...JSON.parse(raw) } : { ...MAINT_DEFAULTS }; } catch (e) { maintConfig = { ...MAINT_DEFAULTS }; } window.maintConfig = maintConfig; }
+function estimateAvgKmPerDay() {
+  const pts = entries.filter(e => Number(e.km) > 0 && e.date).sort((a, b) => a.date.localeCompare(b.date));
+  if (pts.length < 2) return 0;
+  const start = pts[Math.max(0, pts.length - 30)], end = pts[pts.length - 1];
+  const days = Math.max(1, (new Date(end.date + 'T00:00:00') - new Date(start.date + 'T00:00:00')) / 86400000);
+  const diff = Number(end.km) - Number(start.km);
+  return diff > 0 ? diff / days : 0;
+}
+function openMaintModal(itemKey) { loadMaintConfig(); const sel = document.getElementById('mnt-item'); if (itemKey && maintConfig[itemKey]) sel.value = itemKey; loadMaintModalFields(); document.getElementById('maint-modal').style.display = 'flex'; }
+function loadMaintModalFields() { const key = document.getElementById('mnt-item').value; const cfg = maintConfig[key] || MAINT_DEFAULTS[key]; document.getElementById('mnt-date').value = cfg.date || new Date().toISOString().slice(0, 10); document.getElementById('mnt-km').value = cfg.km || ''; document.getElementById('mnt-life').value = cfg.lifeKm || 10000; }
+function saveMaintConfig() {
+  const key = document.getElementById('mnt-item').value;
+  maintConfig[key] = { label: (MAINT_DEFAULTS[key] && MAINT_DEFAULTS[key].label) || key, date: document.getElementById('mnt-date').value, km: parseInt(document.getElementById('mnt-km').value || '0', 10) || 0, lifeKm: parseInt(document.getElementById('mnt-life').value || '0', 10) || 10000 };
+  localStorage.setItem(MAINT_KEY, JSON.stringify(maintConfig)); window.maintConfig = maintConfig;
+  if (typeof window.vpCloudSyncDebounced === 'function') window.vpCloudSyncDebounced();
+  closeModal('maint-modal'); render();
+}
+function renderMaintenance(maxKm) {
+  loadMaintConfig(); const grid = document.getElementById('maint-grid'); if (!grid) return;
+  const avgPerDay = estimateAvgKmPerDay();
+  const order = ['oleo_motor', 'oleo_cambio', 'pastilha_dianteira', 'pastilha_traseira', 'pneu_dianteiro', 'pneu_traseiro'];
+  grid.innerHTML = order.map(key => {
+    const cfg = maintConfig[key] || MAINT_DEFAULTS[key]; const lifeKm = Math.max(1, Number(cfg.lifeKm) || 10000);
+    const driven = Math.max(0, maxKm - (Number(cfg.km) || 0)); const left = Math.max(0, lifeKm - driven); const pct = Math.min(100, (driven / lifeKm) * 100);
+    const fillClass = left <= 1500 ? 'fill-alert' : (left <= 5000 ? 'fill-warn' : 'fill-ok');
+    const statusClass = left <= 1500 ? 'status-alert' : (left <= 5000 ? 'status-warn' : 'status-ok');
+    const estDays = avgPerDay > 5 ? `~${Math.ceil(left / avgPerDay)} dias` : 'sem média diária';
+    return `<div class="maint-card"><div class="maint-head"><span class="maint-name">${cfg.label}</span><button class="btn-xs" onclick="openMaintModal('${key}')">Editar</button></div><div class="maint-sub">Última troca: ${fmtDate(cfg.date)} (${(Number(cfg.km)||0).toLocaleString('pt-BR')} km)</div><div class="tire-bar-bg" style="margin:6px 0;"><div class="tire-bar-fill ${fillClass}" style="width:${pct.toFixed(1)}%;"></div></div><div class="maint-footer"><span>Rodados: ${driven.toLocaleString('pt-BR')} km</span><span class="${statusClass}"><strong>Faltam ${left.toLocaleString('pt-BR')} km</strong> (${estDays})</span></div><div class="maint-sub" style="margin-top:6px;margin-bottom:0;">Meta: ${lifeKm.toLocaleString('pt-BR')} km</div></div>`;
+  }).join('');
+}
+function extractLiters(entry) {
+  if (entry && Number(entry.liters) > 0) return Number(entry.liters);
+  const m = String((entry && entry.desc) || '').match(/(\d+(?:[.,]\d+)?)\s*L\b/i);
+  if (m) { const v = parseFloat(m[1].replace(',', '.')); if (v > 0) return v; }
+  return 0;
+}
+function getEntryWallet(e) {
+  if (e && (e.wallet === 'work' || e.wallet === 'personal')) return e.wallet;
+  const cat = String((e && e.category) || '').toLowerCase(), desc = String((e && e.desc) || '').toLowerCase();
+  if (/aluguel|água|agua|luz|energia|boleto|internet|mercado|saúde|saude|cartão|cartao/.test(cat + ' ' + desc) && !(Number(e && e.km) > 0)) return 'personal';
+  return 'work';
+}
+function inferRuleWallet(rule) {
+  if (rule && (rule.wallet === 'work' || rule.wallet === 'personal')) return rule.wallet;
+  const cat = String((rule && rule.category) || '').toLowerCase();
+  if (['aluguel', 'água', 'agua', 'luz', 'telefone', 'boleto'].some(k => cat.includes(k))) return 'personal';
+  return 'work';
+}
+function computeFuelCycleStats(workEntries) {
+  const fuelEvents = workEntries.filter(e => e.type === 'combustivel' && Number(e.km) > 0).slice().sort((a, b) => (a.date || '').localeCompare(b.date || '') || (Number(a.id) || 0) - (Number(b.id) || 0));
+  let closedKm = 0, closedLiters = 0, cycleCount = 0, anchorKm = null, pendingLiters = 0, pendingValue = 0, lastClosedKmPerLiter = 0;
+  for (const ev of fuelEvents) {
+    const km = Number(ev.km) || 0, lts = extractLiters(ev), val = Number(ev.value) || 0;
+    if (anchorKm === null) { anchorKm = km; pendingLiters = ev.fullTank ? 0 : lts; pendingValue = ev.fullTank ? 0 : val; continue; }
+    const deltaKm = km - anchorKm, cycleLitersForCalc = ev.fullTank ? (pendingLiters > 0 ? pendingLiters : lts) : (pendingLiters + lts);
+    if (deltaKm > 0 && cycleLitersForCalc > 0) { closedKm += deltaKm; closedLiters += cycleLitersForCalc; cycleCount++; lastClosedKmPerLiter = deltaKm / cycleLitersForCalc; }
+    anchorKm = km; pendingLiters = ev.fullTank ? 0 : lts; pendingValue = ev.fullTank ? 0 : val;
+  }
+  const allFuelLiters = workEntries.filter(e => e.type === 'combustivel').reduce((s, e) => s + extractLiters(e), 0);
+  return { closedKm, closedLiters, cycleCount, lastClosedKmPerLiter, avgKmPerLiter: closedLiters > 0 ? (closedKm / closedLiters) : 0, pendingLiters, pendingValue, anchorKm, allFuelLiters };
+}
+function setWallet(w) {
+  const isTaxi = w === 'taxi';
+  activeWallet = isTaxi ? 'work' : (w === 'personal' ? 'personal' : 'work');
+  document.getElementById('w-btn-work')?.classList.toggle('active', !isTaxi && activeWallet === 'work');
+  document.getElementById('w-btn-personal')?.classList.toggle('active', !isTaxi && activeWallet === 'personal');
+  document.getElementById('taxi-section')?.classList.toggle('active', isTaxi);
+  const showMain = !isTaxi;
+  ['work-top-actions', 'personal-top-actions', 'work-kpis', 'personal-kpis', 'main-gain-km-banner', 'recurring-section', 'period-report-hub', 'footer-taxi-link'].forEach(id => {
+    const el = document.getElementById(id); if (!el) return;
+    if (id === 'work-top-actions' || id === 'work-kpis' || id === 'main-gain-km-banner') el.style.display = (showMain && activeWallet === 'work') ? (id === 'main-gain-km-banner' ? 'flex' : 'grid') : 'none';
+    else if (id === 'personal-top-actions' || id === 'personal-kpis') el.style.display = (showMain && activeWallet === 'personal') ? 'grid' : 'none';
+    else el.style.display = showMain ? 'block' : 'none';
+  });
+  document.querySelectorAll('.work-only').forEach(el => { el.style.display = (showMain && activeWallet === 'work') ? 'block' : 'none'; });
+  if (isTaxi) { loadTaxiConfig(); recalcTaxiFare(); return; }
+  const recTitle = document.getElementById('recurring-section-title');
+  if (recTitle) recTitle.textContent = activeWallet === 'personal' ? 'Custos Fixos Recorrentes — Carteira Pessoal' : 'Custos Fixos Recorrentes — Carteira Trabalho';
+  applyAppConfig(); render();
+}
+function normalizeEntryCategory(e) {
+  if (!e || typeof e !== 'object') return e;
+  const t = e.type, rawCat = String(e.category || ''), rawDesc = String(e.desc || ''), w = getEntryWallet(e);
+  if (t === 'ganho') {
+    if (w === 'personal') { const pList = (appConfig.cats && appConfig.cats.persGain) || APP_CFG_DEFAULTS.cats.persGain; return { ...e, wallet: 'personal', category: pList.includes(rawCat) ? rawCat : pList[0] }; }
+    return { ...e, wallet: 'work', category: (/t[áa]xi|particular|combinado/.test((rawCat + ' ' + rawDesc).toLowerCase())) ? 'Táxi/particular' : 'Uber/99' };
+  }
+  if (t === 'combustivel') {
+    const txt = (rawCat + ' ' + rawDesc).toLowerCase();
+    return { ...e, wallet: 'work', category: txt.includes('gasolina') ? 'Gasolina' : (txt.includes('etanol') || txt.includes('alcool') || txt.includes('álcool') ? 'Álcool' : 'Outros') };
+  }
+  if (t === 'despesa') {
+    if (w === 'personal') { const pList = (appConfig.cats && appConfig.cats.persExpense) || APP_CFG_DEFAULTS.cats.persExpense; return { ...e, wallet: 'personal', category: pList.includes(rawCat) ? rawCat : 'Outros' }; }
+    return { ...e, wallet: 'work', category: 'Outros' };
+  }
+  return { ...e, wallet: w };
+}
+function loadData() {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) { try { const parsed = JSON.parse(saved); if (Array.isArray(parsed)) { entries = parsed.map(normalizeEntryCategory); localStorage.setItem(STORAGE_KEY, JSON.stringify(entries)); return; } } catch (e) {} }
+  entries = []; localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+}
+function entryDedupeKey(e) {
+  const wallet = getEntryWallet(e), type = String((e && e.type) || '').toLowerCase().trim(), date = String((e && e.date) || '').slice(0, 10);
+  const value = Number((e && e.value) || 0).toFixed(2), km = Number((e && e.km) || 0), desc = String((e && (e.desc || e.category)) || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  if (e && e.recurringId && e.recurringMonth) return `rec|${wallet}|${e.recurringId}|${e.recurringMonth}`;
+  return `man|${wallet}|${type}|${date}|${value}|${km}|${desc}`;
+}
+function dedupeEntriesList(list) { const seen = new Set(), out = []; for (const item of (list || [])) { const k = entryDedupeKey(item); if (seen.has(k)) continue; seen.add(k); out.push(item); } return { items: out }; }
+function persist() { localStorage.setItem(STORAGE_KEY, JSON.stringify(entries)); window.entries = entries; if (typeof window.vpCloudSyncDebounced === 'function') window.vpCloudSyncDebounced(); }
+function exportJSONBackup() {
+  const blob = new Blob([JSON.stringify({ app: 'VP Gasto Diário', exportedAt: new Date().toISOString(), entries, recurringRules, maintConfig, appConfig }, null, 2)], { type: 'application/json;charset=utf-8;' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `vp_gasto_diario_backup_${new Date().toISOString().slice(0,10)}.json`; a.click();
+}
+function importJSONBackup(ev) {
+  const file = ev.target.files && ev.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const data = JSON.parse(String(e.target.result || '{}'));
+      if (Array.isArray(data.entries)) { entries = dedupeEntriesList(data.entries.map(normalizeEntryCategory)).items; persist(); }
+      if (Array.isArray(data.recurringRules)) { recurringRules = data.recurringRules.map(r => ({ ...r, wallet: inferRuleWallet(r) })); saveRecurringStorage(); }
+      if (data.maintConfig && typeof data.maintConfig === 'object') { maintConfig = { ...MAINT_DEFAULTS, ...data.maintConfig }; localStorage.setItem(MAINT_KEY, JSON.stringify(maintConfig)); }
+      render(); alert('Backup JSON restaurado com sucesso.');
+    } catch (err) { alert('Arquivo JSON inválido.'); }
+  };
+  reader.readAsText(file); ev.target.value = '';
+}
+function onReportCustomRangeChange() {
+  customStartDate = document.getElementById('rep-date-start')?.value || '';
+  customEndDate = document.getElementById('rep-date-end')?.value || '';
+  render();
+}
+function setReportPeriod(p) {
+  reportPeriod = p; selectedReportKey = 'latest';
+  ['day','week','biweek','month','year','custom'].forEach(k => { const el = document.getElementById('rep-btn-' + k); if (!el) return; el.style.borderColor = (k === p) ? '#3b82f6' : '#334155'; el.style.background = (k === p) ? '#1e3a8a' : '#1e293b'; });
+  const rangeBox = document.getElementById('rep-custom-range');
+  const keySel = document.getElementById('rep-filter-key');
+  if (rangeBox) rangeBox.style.display = (p === 'custom') ? 'flex' : 'none';
+  if (keySel) keySel.style.display = (p === 'custom') ? 'none' : '';
+  if (p === 'custom') {
+    const startEl = document.getElementById('rep-date-start');
+    const endEl = document.getElementById('rep-date-end');
+    if (startEl && !startEl.value) {
+      const d = new Date(); d.setDate(1);
+      startEl.value = d.toISOString().slice(0, 10);
+    }
+    if (endEl && !endEl.value) {
+      endEl.value = new Date().toISOString().slice(0, 10);
+    }
+    customStartDate = startEl?.value || '';
+    customEndDate = endEl?.value || '';
+  }
+  render();
+}
+function toggleRepDetails() {
+  const panel = document.getElementById('rep-more-panel'), btn = document.getElementById('rep-more-btn'); if (!panel || !btn) return;
+  const isOpen = panel.classList.toggle('open');
+  btn.textContent = isOpen ? '▴ Ocultar detalhes' : '▾ Ver mais detalhes (Resumo Mensal, Custos Fixos, Manutenção, KM, Consumo por Ciclo)';
+}
+function onReportKeyChange() { selectedReportKey = document.getElementById('rep-filter-key')?.value || 'latest'; render(); }
+function getISOWeekKey(dateStr) {
+  const parts = (dateStr || '').split('-').map(Number); if (parts.length !== 3) return 'Sem data';
+  const d = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2])), dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1)), weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+  return `${d.getUTCFullYear()}-S${String(weekNo).padStart(2, '0')}`;
+}
+function getPeriodKey(dateStr, mode) {
+  if (!dateStr || dateStr.length < 10) return 'Sem data';
+  if (mode === 'custom') {
+    const s = customStartDate || '0000-01-01';
+    const e = customEndDate || '9999-12-31';
+    return (dateStr >= s && dateStr <= e) ? `${s}_${e}` : '__out__';
+  }
+  if (mode === 'day') return dateStr; if (mode === 'week') return getISOWeekKey(dateStr);
+  if (mode === 'biweek') { const ym = dateStr.slice(0, 7), day = parseInt(dateStr.slice(8, 10), 10) || 1; return `${ym} (${day <= 15 ? 'Q1 01-15' : 'Q2 16-31'})`; }
+  if (mode === 'year') return dateStr.slice(0, 4); return dateStr.slice(0, 7);
+}
+function formatPeriodLabel(key, mode) {
+  if (mode === 'custom') {
+    const s = customStartDate ? fmtDate(customStartDate) : 'início';
+    const e = customEndDate ? fmtDate(customEndDate) : 'hoje';
+    return `${s} a ${e}`;
+  }
+  return (mode === 'day' && key.length === 10) ? fmtDate(key) : key;
+}
+function classifyFuel(e) { return `${e.category || ''} ${e.desc || ''}`.toLowerCase().includes('gasolina') ? 'gasolina' : 'alcool'; }
+function updateMainGainKmBanner(lblSuffix, sumGanho, sumKm) {
+  const lbl = document.getElementById('main-gain-km-label'), formula = document.getElementById('main-gain-km-formula'), val = document.getElementById('main-gain-km-value');
+  if (!lbl || !formula || !val) return;
+  const g = Number(sumGanho) || 0;
+  const k = Number(sumKm) || 0;
+  lbl.textContent = lblSuffix ? `Ganho / KM (${lblSuffix})` : 'Ganho / KM';
+  if (g > 0 && k > 0) {
+    formula.textContent = `${fmtBRL(g)} ÷ ${k.toLocaleString('pt-BR')} km`;
+    val.textContent = `${fmtBRL(g / k)}/km`;
+  } else {
+    formula.textContent = `${fmtBRL(g)} ÷ ${k.toLocaleString('pt-BR')} km`;
+    val.textContent = 'R$ 0,00/km';
+  }
+}
+function render() {
+  const fMonth = document.getElementById('filter-month').value, fType = document.getElementById('filter-type').value;
+  const workEntries = entries.filter(e => getEntryWallet(e) === 'work'), personalEntries = entries.filter(e => getEntryWallet(e) === 'personal');
+  const visibleEntries = activeWallet === 'personal' ? personalEntries : workEntries;
+  const months = Array.from(new Set(visibleEntries.map(e => (e.date || '').slice(0, 7)).filter(Boolean))).sort().reverse();
+  const sel = document.getElementById('filter-month'), prev = sel.value;
+  sel.innerHTML = '<option value="all">Todos os meses</option>' + months.map(m => `<option value="${m}">${m}</option>`).join('');
+  if (months.includes(prev) || prev === 'all') sel.value = prev;
+  const maxKm = workEntries.reduce((mx, e) => Math.max(mx, Number(e.km) || 0), 0);
+  document.getElementById('kpi-km').textContent = `${maxKm.toLocaleString('pt-BR')} km`; renderMaintenance(maxKm);
+  const cycleStats = computeFuelCycleStats(workEntries), pMap = {};
+  workEntries.forEach(e => {
+    const k = getPeriodKey(e.date, reportPeriod);
+    if (!pMap[k]) pMap[k] = { ganho: 0, combustivel: 0, alcool: 0, gasolina: 0, litersTotal: 0, alcoolLiters: 0, alcoolValueForPrice: 0, despesa: 0, servico: 0, minKm: Infinity, maxKm: 0 };
+    const val = Number(e.value || 0); pMap[k][e.type] = (pMap[k][e.type] || 0) + val;
+    if (e.type === 'combustivel') { const fKind = classifyFuel(e), lts = extractLiters(e); pMap[k][fKind] = (pMap[k][fKind] || 0) + val; pMap[k].litersTotal += lts; if (fKind === 'alcool') { pMap[k].alcoolLiters += lts; if (lts > 0) pMap[k].alcoolValueForPrice += val; } }
+    const km = Number(e.km) || 0; if (km > 0) { if (km < pMap[k].minKm) pMap[k].minKm = km; if (km > pMap[k].maxKm) pMap[k].maxKm = km; }
+  });
+  const pKeys = Object.keys(pMap).filter(k => k !== '__out__').sort().reverse(), repSel = document.getElementById('rep-filter-key');
+  if (repSel) {
+    const modeNames = { day: 'Dia', week: 'Semana', biweek: 'Quinzena', month: 'Mês', year: 'Ano' }, modeName = modeNames[reportPeriod] || 'Período';
+    repSel.innerHTML = `<option value="all">Todos os registros (${modeName})</option>` + pKeys.map(k => `<option value="${k}">${modeName}: ${formatPeriodLabel(k, reportPeriod)}</option>`).join('');
+    if (selectedReportKey === 'latest' || (!pKeys.includes(selectedReportKey) && selectedReportKey !== 'all')) selectedReportKey = pKeys[0] || 'all';
+    repSel.value = selectedReportKey;
+  }
+  const activeKeys = (selectedReportKey === 'all') ? pKeys : [selectedReportKey];
+  let sumFuel = 0, sumAlcool = 0, sumGasolina = 0, sumKm = 0, sumGanho = 0, sumDesp = 0, sumServ = 0, sumAlcoolLiters = 0, sumAlcoolPriceVal = 0, sumUber99 = 0, sumTaxiPart = 0;
+  workEntries.forEach(e => { const k = getPeriodKey(e.date, reportPeriod); if (!activeKeys.includes(k)) return; const val = Number(e.value || 0), norm = normalizeEntryCategory(e); if (norm.type === 'ganho') { if (norm.category === 'Táxi/particular') sumTaxiPart += val; else sumUber99 += val; } });
+  document.getElementById('rep-cat-uber99').textContent = fmtBRL(sumUber99); document.getElementById('rep-cat-taxipart').textContent = fmtBRL(sumTaxiPart);
+  document.querySelector('#period-table tbody').innerHTML = activeKeys.map(k => {
+    const d = pMap[k]; if (!d) return '';
+    const kmDiff = (d.maxKm > 0 && d.minKm < Infinity && d.maxKm >= d.minKm) ? (d.maxKm - d.minKm) : 0;
+    const fuelPerKm = kmDiff > 0 ? (d.combustivel / kmDiff) : 0, gainPerKm = kmDiff > 0 ? (d.ganho / kmDiff) : 0;
+    const saldo = d.ganho - (d.combustivel + d.despesa + d.servico), netPerKm = kmDiff > 0 ? (saldo / kmDiff) : 0;
+    sumFuel += d.combustivel; sumAlcool += d.alcool; sumGasolina += d.gasolina; sumKm += kmDiff; sumGanho += d.ganho; sumDesp += d.despesa; sumServ += d.servico; sumAlcoolLiters += d.alcoolLiters; sumAlcoolPriceVal += d.alcoolValueForPrice;
+    const alcPrice = d.alcoolLiters > 0 ? (d.alcoolValueForPrice / d.alcoolLiters) : 0;
+    const cycleKmlText = cycleStats.avgKmPerLiter > 0 ? `${cycleStats.avgKmPerLiter.toFixed(2).replace('.', ',')} km/L` : 'Parcial';
+    return `<tr><td><strong>${formatPeriodLabel(k, reportPeriod)}</strong></td><td class="num text-green">${fmtBRL(d.ganho)}</td><td class="num text-amber">${fmtBRL(d.alcool)}</td><td class="num text-amber">${fmtBRL(d.gasolina)}</td><td class="num">${kmDiff ? kmDiff.toLocaleString('pt-BR') + ' km' : '—'}</td><td class="num text-green">${kmDiff ? fmtBRL(gainPerKm) + '/km' : '—'}</td><td class="num ${netPerKm >= 0 ? 'text-blue' : 'text-red'}">${kmDiff ? fmtBRL(netPerKm) + '/km' : '—'}</td><td class="num text-blue">${kmDiff ? fmtBRL(fuelPerKm) + '/km' : '—'}</td><td class="num text-amber">${alcPrice > 0 ? fmtBRL(alcPrice) + '/L' : '—'}</td><td class="num text-green">${cycleKmlText}</td><td class="num">${fmtBRL(d.despesa)}</td><td class="num">${fmtBRL(d.servico)}</td><td class="num ${saldo >= 0 ? 'text-green' : 'text-red'}"><strong>${fmtBRL(saldo)}</strong></td></tr>`;
+  }).join('');
+  const modeTag = { day: 'Dia', week: 'Semana', biweek: 'Quinzena', month: 'Mês', year: 'Ano', custom: 'Intervalo' }[reportPeriod] || 'Período';
+  const lblSuffix = selectedReportKey === 'all' ? `Todos (${modeTag})` : formatPeriodLabel(selectedReportKey, reportPeriod);
+  updateMainGainKmBanner(lblSuffix, sumGanho, sumKm);
+  document.getElementById('rep-label-fuel').textContent = `Combustível (${lblSuffix})`; document.getElementById('rep-label-km').textContent = `KM Rodado (${lblSuffix})`; document.getElementById('rep-label-fpk').textContent = `Combustível / KM (${lblSuffix})`;
+  document.getElementById('rep-fuel-total').textContent = fmtBRL(sumFuel); document.getElementById('rep-alcool-total').textContent = fmtBRL(sumAlcool); document.getElementById('rep-gasolina-total').textContent = fmtBRL(sumGasolina);
+  document.getElementById('rep-alcool-fpk').textContent = sumKm > 0 ? `${fmtBRL(sumAlcool / sumKm)}/km` : 'R$ 0,00/km'; document.getElementById('rep-gasolina-fpk').textContent = sumKm > 0 ? `${fmtBRL(sumGasolina / sumKm)}/km` : 'R$ 0,00/km';
+  document.getElementById('rep-km-total').textContent = `${sumKm.toLocaleString('pt-BR')} km`; document.getElementById('rep-fuel-per-km').textContent = sumKm > 0 ? `${fmtBRL(sumFuel / sumKm)}/km` : 'R$ 0,00/km';
+  document.getElementById('rep-label-gpk').textContent = `Ganho / KM (${lblSuffix})`; document.getElementById('rep-gain-per-km').textContent = sumKm > 0 ? `${fmtBRL(sumGanho / sumKm)}/km` : 'R$ 0,00/km';
+  document.getElementById('rep-gain-per-km-sub').textContent = sumKm > 0 ? `${fmtBRL(sumGanho)} ÷ ${sumKm.toLocaleString('pt-BR')} km` : 'Ganhos ÷ KM rodado';
+  const totalGastosPeriodo = sumFuel + sumDesp + sumServ, workSaldoPeriodo = sumGanho - totalGastosPeriodo;
+  document.getElementById('rep-label-npk').textContent = `Lucro Líquido / KM (${lblSuffix})`; const npkEl = document.getElementById('rep-net-per-km');
+  npkEl.textContent = sumKm > 0 ? `${fmtBRL(workSaldoPeriodo / sumKm)}/km` : 'R$ 0,00/km'; npkEl.className = 'card-val ' + (workSaldoPeriodo >= 0 ? 'text-blue' : 'text-red');
+  document.getElementById('rep-net-per-km-sub').textContent = sumKm > 0 ? `${fmtBRL(workSaldoPeriodo)} ÷ ${sumKm.toLocaleString('pt-BR')} km` : 'Saldo ÷ KM rodado';
+  const avgAlcPrice = sumAlcoolLiters > 0 ? (sumAlcoolPriceVal / sumAlcoolLiters) : 0;
+  document.getElementById('rep-alcool-price').textContent = avgAlcPrice > 0 ? `${fmtBRL(avgAlcPrice)}/L` : 'R$ 0,00/L'; document.getElementById('rep-alcool-liters').textContent = `${sumAlcoolLiters.toFixed(2).replace('.', ',')} L álcool`;
+  const kmlEl = document.getElementById('rep-km-per-liter'), ltsEl = document.getElementById('rep-fuel-liters');
+  if (cycleStats.avgKmPerLiter > 0) { kmlEl.textContent = `${cycleStats.avgKmPerLiter.toFixed(2).replace('.', ',')} km/L`; ltsEl.textContent = `${cycleStats.closedLiters.toFixed(2).replace('.', ',')} L em ${cycleStats.cycleCount} ciclo(s)`; }
+  else { kmlEl.textContent = 'Parcial'; ltsEl.textContent = `${cycleStats.pendingLiters.toFixed(2).replace('.', ',')} L no ciclo atual`; }
+  const tankStatus = document.getElementById('rep-tank-status'), tankSub = document.getElementById('rep-tank-sub');
+  if (tankStatus) tankStatus.textContent = cycleStats.cycleCount > 0 ? `${cycleStats.cycleCount} ciclo(s) fechado(s)` : 'Aguardando 2º abast.';
+  if (tankSub) { const cap = Number(appConfig.tankCapacityL) || 0; tankSub.textContent = cap > 0 ? `Parcial: ${cycleStats.pendingLiters.toFixed(1)} L / ${cap} L tanque` : `Âncora KM: ${cycleStats.anchorKm ? cycleStats.anchorKm.toLocaleString('pt-BR') : '—'}`; }
+  document.getElementById('kpi-ganhos').textContent = fmtBRL(sumGanho); document.getElementById('kpi-ganhos-sub').textContent = lblSuffix; document.getElementById('kpi-manutencao').textContent = fmtBRL(sumServ);
+  document.getElementById('kpi-combustivel').textContent = fmtBRL(sumFuel); document.getElementById('kpi-comb-sub').textContent = cycleStats.avgKmPerLiter > 0 ? `${cycleStats.avgKmPerLiter.toFixed(1)} km/L (ciclo)` : 'Ciclo combustível';
+  const saldoEl = document.getElementById('kpi-saldo'); saldoEl.textContent = fmtBRL(workSaldoPeriodo); saldoEl.className = 'kpi-ring-val ' + (workSaldoPeriodo >= 0 ? 'text-blue' : 'text-red');
+  document.getElementById('kpi-gain-per-km-sub').textContent = sumKm > 0 ? `${fmtBRL(sumGanho / sumKm)}/km` : 'Sem KM no período'; document.getElementById('kpi-gastos').textContent = fmtBRL(totalGastosPeriodo);
+  const denom = Math.max(1, sumGanho);
+  setRing('ring-ganhos', 'ring-ganhos-pct', sumGanho > 0 ? 100 : 0); setRing('ring-manut', 'ring-manut-pct', (sumServ / denom) * 100);
+  setRing('ring-comb', 'ring-comb-pct', (sumFuel / denom) * 100); setRing('ring-saldo', 'ring-saldo-pct', Math.max(0, (workSaldoPeriodo / denom) * 100));
+  const pEntriesPeriodo = personalEntries.filter(e => selectedReportKey === 'all' || activeKeys.includes(getPeriodKey(e.date, reportPeriod)));
+  const pGastosPart = pEntriesPeriodo.filter(e => e.type !== 'ganho').reduce((s, e) => s + Number(e.value || 0), 0), pSaldoFinal = workSaldoPeriodo - pGastosPart;
+  document.getElementById('pkpi-ganhos').textContent = fmtBRL(workSaldoPeriodo); document.getElementById('pkpi-ganhos-sub').textContent = `Período: ${lblSuffix}`; document.getElementById('pkpi-gastos').textContent = fmtBRL(pGastosPart);
+  const psEl = document.getElementById('pkpi-saldo'); psEl.textContent = fmtBRL(pSaldoFinal); psEl.className = 'kpi-ring-val ' + (pSaldoFinal >= 0 ? 'text-blue' : 'text-red');
+  const totalGastosGeral = totalGastosPeriodo + pGastosPart;
+  const pTotalEl = document.getElementById('pkpi-total-gastos');
+  if (pTotalEl) pTotalEl.textContent = fmtBRL(totalGastosGeral);
+  const pDenom = Math.max(1, Math.abs(workSaldoPeriodo), totalGastosGeral);
+  setRing('pring-base', 'pring-base-pct', workSaldoPeriodo > 0 ? 100 : 0); setRing('pring-gastos', 'pring-gastos-pct', (pGastosPart / pDenom) * 100); setRing('pring-saldo', 'pring-saldo-pct', Math.max(0, (pSaldoFinal / pDenom) * 100)); setRing('pring-count', 'pkpi-count', (totalGastosGeral / Math.max(1, sumGanho)) * 100);
+  const mMap = {};
+  workEntries.forEach(e => { const m = (e.date || '').slice(0, 7) || 'Sem data'; if (!mMap[m]) mMap[m] = { ganho: 0, combustivel: 0, alcool: 0, gasolina: 0, despesa: 0, servico: 0 }; const val = Number(e.value || 0); mMap[m][e.type] = (mMap[m][e.type] || 0) + val; if (e.type === 'combustivel') mMap[m][classifyFuel(e)] = (mMap[m][classifyFuel(e)] || 0) + val; });
+  document.querySelector('#monthly-table tbody').innerHTML = Object.keys(mMap).sort().reverse().map(m => { const d = mMap[m], saldo = d.ganho - (d.combustivel + d.despesa + d.servico); return `<tr><td><strong>${m}</strong></td><td class="num text-green">${fmtBRL(d.ganho)}</td><td class="num text-amber">${fmtBRL(d.alcool)}</td><td class="num text-amber">${fmtBRL(d.gasolina)}</td><td class="num">${fmtBRL(d.despesa)}</td><td class="num">${fmtBRL(d.servico)}</td><td class="num ${saldo >= 0 ? 'text-green' : 'text-red'}"><strong>${fmtBRL(saldo)}</strong></td></tr>`; }).join('');
+  renderRecurringTable();
+  const filtered = visibleEntries.filter(e => (fMonth === 'all' || (e.date || '').startsWith(fMonth)) && (fType === 'all' || e.type === fType));
+  document.getElementById('count-label').textContent = `${filtered.length} registros`;
+  const badgeMap = { ganho: '<span class="badge b-ganho">Ganho</span>', combustivel: '<span class="badge b-combustivel">Combustível</span>', despesa: '<span class="badge b-despesa">Despesa</span>', servico: '<span class="badge b-servico">Serviço</span>' };
+  document.querySelector('#entries-table tbody').innerHTML = filtered.slice(0, 150).map(e => {
+    const tankTag = (e.type === 'combustivel' && e.fullTank) ? ' <span class="badge b-servico">Tanque cheio</span>' : '';
+    return `<tr><td>${fmtDate(e.date)}</td><td>${badgeMap[e.type] || e.type}</td><td>${(e.desc || e.category || '').replace(/</g,'&lt;')}${tankTag}</td><td class="num">${e.km ? Number(e.km).toLocaleString('pt-BR') : '—'}</td><td class="num ${e.type === 'ganho' ? 'text-green' : 'text-red'}">${fmtBRL(e.value)}</td><td class="num" style="white-space:nowrap;"><button class="btn-sm" style="padding:3px 7px;margin-right:4px;" onclick="editEntry(${e.id})">✎</button><button class="btn-sm" style="padding:3px 7px;" onclick="delEntry(${e.id})">✕</button></td></tr>`;
+  }).join('');
+}
+function recalcFuelModal() {
+  const typeEl = document.getElementById('m-type'), catEl = document.getElementById('m-category'), box = document.getElementById('m-fuel-calc-box'), valLabel = document.getElementById('m-value-label');
+  const val = parseFloat(document.getElementById('m-value').value || '0') || 0, price = parseFloat(document.getElementById('m-unit-price').value || '0') || 0, wVal = document.getElementById('m-wallet')?.value || activeWallet;
+  const isFuel = wVal === 'work' && typeEl?.value === 'combustivel' && catEl?.value !== 'Outros';
+  if (box) box.style.display = isFuel ? 'block' : 'none'; if (valLabel) valLabel.textContent = isFuel ? 'Valor total do abastecimento (R$)' : 'Valor (R$)';
+  const liters = (isFuel && val > 0 && price > 0) ? (val / price) : 0;
+  document.getElementById('m-liters').value = liters > 0 ? liters.toFixed(3) : '';
+  const out = document.getElementById('m-calc-liters'); if (out) out.textContent = `${liters.toFixed(2).replace('.', ',')} L`;
+}
+function syncCategoryOptions(selectedCat) {
+  const w = document.getElementById('m-wallet')?.value || activeWallet, typeEl = document.getElementById('m-type'), catEl = document.getElementById('m-category');
+  if (!typeEl || !catEl) return;
+  const t = typeEl.value, c = appConfig.cats || APP_CFG_DEFAULTS.cats;
+  const opts = w === 'personal' ? (t === 'ganho' ? (c.persGain || ['Salário']) : (c.persExpense || ['Outros'])) : (t === 'ganho' ? (c.workGain || ['Uber/99']) : ((c.workFuel || []).concat(c.workExpense || ['Outros'])));
+  catEl.innerHTML = opts.map(o => `<option value="${o}">${o}</option>`).join(''); catEl.value = (selectedCat && opts.includes(selectedCat)) ? selectedCat : opts[0]; catEl.onchange = recalcFuelModal;
+  const hint = document.getElementById('m-km-hint'); if (hint) hint.style.display = (w === 'work' && t === 'ganho') ? 'block' : 'none'; recalcFuelModal();
+}
+function syncTypeOptionsForMode(modeType, wallet) {
+  const typeEl = document.getElementById('m-type');
+  if (!typeEl) return;
+  const isGainMode = modeType === 'ganho';
+  if (wallet === 'personal') {
+    typeEl.innerHTML = isGainMode
+      ? '<option value="ganho">Ganho / Entrada</option>'
+      : '<option value="despesa">Outros / Despesa</option>';
+  } else {
+    typeEl.innerHTML = isGainMode
+      ? '<option value="ganho">Ganho</option>'
+      : '<option value="combustivel">Combustível</option><option value="despesa">Outros / Despesa</option><option value="servico">Serviço / Manutenção</option>';
+  }
+}
+function openEntryModal(defaultType, defaultCategory, defaultWallet) {
+  editingEntryId = null; const w = defaultWallet || activeWallet; document.getElementById('m-wallet').value = w; const type = defaultType || 'ganho'; syncTypeOptionsForMode(type, w); document.getElementById('m-type').value = type;
+  syncCategoryOptions(defaultCategory); document.getElementById('m-date').value = new Date().toISOString().slice(0, 10);
+  ['m-value','m-unit-price','m-liters','m-km','m-desc'].forEach(id => document.getElementById(id).value = ''); document.getElementById('m-full-tank').checked = false;
+  document.getElementById('entry-modal-title').textContent = type === 'ganho' ? 'Novo Ganho' : 'Novo Gasto'; document.getElementById('entry-modal').style.display = 'flex';
+}
+function editEntry(id) {
+  const item = entries.find(e => Number(e.id) === Number(id) || e.id === id); if (!item) return;
+  editingEntryId = item.id; const w = getEntryWallet(item); document.getElementById('m-wallet').value = w; syncTypeOptionsForMode(item.type === 'ganho' ? 'ganho' : 'gasto', w); document.getElementById('m-type').value = item.type || 'ganho';
+  syncCategoryOptions(item.category); document.getElementById('m-date').value = item.date || new Date().toISOString().slice(0, 10); document.getElementById('m-value').value = item.value ?? '';
+  const lts = extractLiters(item); document.getElementById('m-liters').value = lts || ''; document.getElementById('m-unit-price').value = (lts > 0 && Number(item.value) > 0) ? (Number(item.value) / lts).toFixed(3) : '';
+  document.getElementById('m-full-tank').checked = Boolean(item.fullTank); recalcFuelModal(); document.getElementById('m-km').value = item.km || ''; document.getElementById('m-desc').value = item.desc || item.category || '';
+  document.getElementById('entry-modal-title').textContent = 'Editar Lançamento'; document.getElementById('entry-modal').style.display = 'flex';
+}
+function closeModal(id) { editingEntryId = null; document.getElementById(id).style.display = 'none'; }
+function saveEntry() {
+  if (isSavingEntry) return; const val = parseFloat(document.getElementById('m-value').value); if (!val || val <= 0) { alert('Informe um valor válido.'); return; }
+  const wallet = document.getElementById('m-wallet').value || activeWallet; let type = document.getElementById('m-type').value; const category = document.getElementById('m-category').value;
+  if (wallet === 'personal') type = (type === 'ganho') ? 'ganho' : 'despesa'; else if (type !== 'ganho' && type !== 'servico') type = (category === 'Outros') ? 'despesa' : 'combustivel';
+  const date = document.getElementById('m-date').value; recalcFuelModal();
+  const km = parseInt(document.getElementById('m-km').value || '0', 10) || 0, unitPrice = parseFloat(document.getElementById('m-unit-price').value || '0') || 0;
+  const liters = (type === 'combustivel' && unitPrice > 0) ? (val / unitPrice) : (parseFloat(document.getElementById('m-liters').value || '0') || 0);
+  const fullTank = type === 'combustivel' && Boolean(document.getElementById('m-full-tank').checked);
+  const rawDesc = document.getElementById('m-desc').value.trim(), desc = rawDesc || (liters > 0 ? `${category} - ${liters.toFixed(2)}L` : category);
+  if (editingEntryId !== null) { const idx = entries.findIndex(e => e.id === editingEntryId); if (idx !== -1) entries[idx] = { ...entries[idx], wallet, type, category, date, value: val, km: wallet === 'personal' ? 0 : km, liters: wallet === 'personal' ? 0 : liters, fullTank, desc }; editingEntryId = null; }
+  else {
+    const candidate = { id: 0, wallet, type, category, date, value: val, km: wallet === 'personal' ? 0 : km, liters: wallet === 'personal' ? 0 : liters, fullTank, desc };
+    const sig = entryDedupeKey(candidate); if (sig === lastSaveSignature && (Date.now() - lastSaveAt) < 15000 && !confirm('Lançamento duplicado recente. Salvar mesmo assim?')) return;
+    isSavingEntry = true; candidate.id = entries.reduce((m, e) => Math.max(m, e.id || 0), 0) + 1; entries.unshift(candidate); lastSaveSignature = sig; lastSaveAt = Date.now();
+  }
+  persist(); isSavingEntry = false; closeModal('entry-modal'); render();
+}
+function delEntry(id) { if (!confirm('Remover este lançamento?')) return; entries = entries.filter(e => e.id !== id); persist(); render(); }
+function openCloudModal() { document.getElementById('fb-config').value = localStorage.getItem('vp_fb_config') || ''; document.getElementById('cloud-modal').style.display = 'flex'; }
+function saveCloudConfig() { const raw = document.getElementById('fb-config').value.trim(); if (raw) { try { JSON.parse(raw); } catch (e) { alert('JSON inválido.'); return; } } localStorage.setItem('vp_fb_config', raw); closeModal('cloud-modal'); alert('Configuração salva.'); }
+function exportCSV() {
+  const header = 'carteira,data,tipo,categoria,descricao,km,litros,valor\n';
+  const rows = entries.map(e => `${getEntryWallet(e)},${e.date},${e.type},"${(e.category||'').replace(/"/g,'""')}","${(e.desc||'').replace(/"/g,'""')}",${e.km||0},${extractLiters(e)},${e.value}`).join('\n');
+  const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'controle_diario_vp.csv'; a.click();
+}
+function loadRecurringRules() { try { const raw = localStorage.getItem(RECURRING_KEY); recurringRules = raw ? JSON.parse(raw) : []; if (!Array.isArray(recurringRules)) recurringRules = []; recurringRules = recurringRules.map(r => ({ ...r, wallet: inferRuleWallet(r) })); } catch (e) { recurringRules = []; } window.recurringRules = recurringRules; }
+function saveRecurringStorage() { localStorage.setItem(RECURRING_KEY, JSON.stringify(recurringRules)); window.recurringRules = recurringRules; if (typeof window.vpCloudSyncDebounced === 'function') window.vpCloudSyncDebounced(); }
+function openRecurringModal(id) {
+  loadRecurringRules(); editingRecurringId = null;
+  if (id) { const rule = recurringRules.find(r => r.id === id); if (rule) { editingRecurringId = rule.id; document.getElementById('rec-modal-title').textContent = 'Editar Custo Fixo'; document.getElementById('rec-wallet').value = inferRuleWallet(rule); document.getElementById('rec-desc').value = rule.desc || ''; document.getElementById('rec-category').value = rule.category || 'Outros'; document.getElementById('rec-value').value = rule.value || ''; document.getElementById('rec-day').value = rule.day || 10; document.getElementById('rec-start').value = rule.startDate || new Date().toISOString().slice(0, 10); document.getElementById('rec-installments').value = rule.totalInstallments || ''; document.getElementById('recurring-modal').style.display = 'flex'; return; } }
+  document.getElementById('rec-modal-title').textContent = 'Novo Custo Fixo Recorrente'; document.getElementById('rec-wallet').value = activeWallet; document.getElementById('rec-desc').value = ''; document.getElementById('rec-category').value = activeWallet === 'personal' ? 'Aluguel' : 'Parcela do veículo'; document.getElementById('rec-value').value = ''; document.getElementById('rec-day').value = '10'; document.getElementById('rec-start').value = new Date().toISOString().slice(0, 10); document.getElementById('rec-installments').value = ''; document.getElementById('recurring-modal').style.display = 'flex';
+}
+function saveRecurringRule() {
+  loadRecurringRules(); const wallet = document.getElementById('rec-wallet').value || activeWallet, desc = (document.getElementById('rec-desc').value || '').trim(), category = document.getElementById('rec-category').value || 'Outros';
+  const value = parseFloat(document.getElementById('rec-value').value || '0'), day = Math.min(28, Math.max(1, parseInt(document.getElementById('rec-day').value || '10', 10) || 10));
+  const startDate = document.getElementById('rec-start').value || new Date().toISOString().slice(0, 10), totalRaw = parseInt(document.getElementById('rec-installments').value || '0', 10), totalInstallments = totalRaw > 0 ? totalRaw : null;
+  if (!desc || !value || value <= 0) { alert('Informe descrição e valor mensal válido.'); return; }
+  if (editingRecurringId) { const idx = recurringRules.findIndex(r => r.id === editingRecurringId); if (idx !== -1) { recurringRules[idx] = { ...recurringRules[idx], wallet, desc, category, value, day, startDate, totalInstallments, active: true }; entries = entries.map(e => e.recurringId === editingRecurringId ? { ...e, wallet, category } : e); persist(); } }
+  else recurringRules.push({ id: 'rec_' + Date.now(), wallet, desc, category, value, day, startDate, totalInstallments, active: true, appliedMonths: [] });
+  saveRecurringStorage(); closeModal('recurring-modal'); applyRecurringNow(true);
+}
+function deleteRecurringRule(id) { if (!confirm('Excluir este custo fixo recorrente?')) return; loadRecurringRules(); recurringRules = recurringRules.filter(r => r.id !== id); saveRecurringStorage(); renderRecurringTable(); }
+function monthDiffInclusive(startYM, endYM) { const [sy, sm] = startYM.split('-').map(Number), [ey, em] = endYM.split('-').map(Number); return (!sy || !sm || !ey || !em) ? 0 : (ey - sy) * 12 + (em - sm) + 1; }
+function applyRecurringNow(silent) {
+  loadRecurringRules(); if (!recurringRules.length) { renderRecurringTable(); return; }
+  const currentYM = new Date().toISOString().slice(0, 7); let added = 0;
+  recurringRules.forEach(rule => {
+    if (rule.active === false) return; const ruleWallet = inferRuleWallet(rule); rule.wallet = ruleWallet; const startYM = (rule.startDate || currentYM).slice(0, 7); if (startYM > currentYM) return;
+    const maxMonths = rule.totalInstallments ? Math.min(monthDiffInclusive(startYM, currentYM), rule.totalInstallments) : monthDiffInclusive(startYM, currentYM);
+    const applied = Array.isArray(rule.appliedMonths) ? [...rule.appliedMonths] : []; let [y, m] = startYM.split('-').map(Number);
+    for (let i = 1; i <= maxMonths; i++) {
+      const ym = `${y}-${String(m).padStart(2, '0')}`;
+      if (!applied.includes(ym)) {
+        const dayStr = String(rule.day || 10).padStart(2, '0');
+        if (!entries.some(e => e.recurringId === rule.id && e.recurringMonth === ym)) {
+          entries.unshift({ id: entries.reduce((mx, e) => Math.max(mx, Number(e.id) || 0), 0) + 1, wallet: ruleWallet, type: 'despesa', category: rule.category || 'Outros', date: `${ym}-${dayStr}`, value: Number(rule.value) || 0, km: 0, liters: 0, recurringId: rule.id, recurringMonth: ym, desc: `${rule.desc}${rule.totalInstallments ? ` (${i}/${rule.totalInstallments})` : ' (Mensal)'}` });
+          added++;
+        }
+        applied.push(ym);
+      }
+      m++; if (m > 12) { m = 1; y++; }
+    }
+    rule.appliedMonths = applied;
+  });
+  if (added > 0) { saveRecurringStorage(); persist(); render(); if (!silent) alert(`${added} lançamento(s) fixo(s) adicionado(s).`); }
+  else { renderRecurringTable(); if (!silent) alert('Todos os custos fixos até o mês atual já foram lançados.'); }
+}
+function renderRecurringTable() {
+  loadRecurringRules(); const tbody = document.querySelector('#recurring-table tbody'); if (!tbody) return;
+  const filteredRules = recurringRules.filter(r => inferRuleWallet(r) === activeWallet);
+  if (!filteredRules.length) { tbody.innerHTML = `<tr><td colspan="6" class="subtitle">Nenhum custo fixo cadastrado na carteira ${activeWallet === 'personal' ? 'Pessoal' : 'Trabalho'}.</td></tr>`; return; }
+  tbody.innerHTML = filteredRules.map(r => { const used = Array.isArray(r.appliedMonths) ? r.appliedMonths.length : 0; return `<tr><td><strong>${(r.desc || '').replace(/</g,'&lt;')}</strong></td><td>${inferRuleWallet(r) === 'personal' ? '🏠 Pessoal' : '🚗 Trabalho'} • ${(r.category || '').replace(/</g,'&lt;')}</td><td class="num text-red">${fmtBRL(r.value)}</td><td>${r.totalInstallments ? `${used}/${r.totalInstallments} parcelas` : `${used} meses (contínuo)`}</td><td>Dia ${r.day || 10}</td><td class="num" style="white-space:nowrap;"><button class="btn-sm" style="padding:3px 7px;margin-right:4px;" onclick="openRecurringModal('${r.id}')">✎</button><button class="btn-sm" style="padding:3px 7px;" onclick="deleteRecurringRule('${r.id}')">✕</button></td></tr>`; }).join('');
+}
+
+let taxiCfg = { base: 6.0, perKm: 3.5, perMinWait: 0.8, minFare: 0.0, base2: 7.8, perKm2: 4.55, perMinWait2: 1.04, minFare2: 0.0, stopSpeedKmh: 5, stepBrl: 0.40 };
+let taxiState = { running: false, manualStopped: false, isStopped: false, distanceKm: 0, stoppedSec: 0, speedKmh: 0, lastCoords: null, watchId: null, tickId: null, lastTickAt: null };
+let lastTaxiReceipt = null;
+function toggleTaxiConfigMenu() { const panel = document.getElementById('taxi-config-panel'); if (panel) panel.style.display = panel.style.display === 'block' ? 'none' : 'block'; }
+function syncTaxiFlagLabels() { const sel = document.getElementById('taxi-flag'); if (!sel) return; sel.options[0].textContent = `Bandeira 1 (R$ ${Number(taxiCfg.perKm).toFixed(2).replace('.', ',')}/km)`; sel.options[1].textContent = `Bandeira 2 (R$ ${Number(taxiCfg.perKm2).toFixed(2).replace('.', ',')}/km)`; }
+function loadTaxiConfig() {
+  try { const raw = localStorage.getItem(TAXI_CFG_KEY); if (raw) taxiCfg = { ...taxiCfg, ...JSON.parse(raw) }; } catch (e) {}
+  const map = { 'cfg-taxi-base': taxiCfg.base, 'cfg-taxi-km': taxiCfg.perKm, 'cfg-taxi-wait': taxiCfg.perMinWait, 'cfg-taxi-min': taxiCfg.minFare, 'cfg-taxi-base2': taxiCfg.base2, 'cfg-taxi-km2': taxiCfg.perKm2, 'cfg-taxi-wait2': taxiCfg.perMinWait2, 'cfg-taxi-min2': taxiCfg.minFare2, 'cfg-taxi-threshold': taxiCfg.stopSpeedKmh, 'cfg-taxi-step': (Number(taxiCfg.stepBrl) || 0.4).toFixed(2) };
+  Object.entries(map).forEach(([id, v]) => { const el = document.getElementById(id); if (el) el.value = v; }); syncTaxiFlagLabels();
+}
+function saveTaxiConfig() {
+  const g = id => parseFloat(document.getElementById(id)?.value);
+  taxiCfg = { base: Math.max(0, g('cfg-taxi-base') || 0), perKm: Math.max(0, g('cfg-taxi-km') || 0), perMinWait: Math.max(0, g('cfg-taxi-wait') || 0), minFare: Math.max(0, g('cfg-taxi-min') || 0), base2: Math.max(0, g('cfg-taxi-base2') || 0), perKm2: Math.max(0, g('cfg-taxi-km2') || 0), perMinWait2: Math.max(0, g('cfg-taxi-wait2') || 0), minFare2: Math.max(0, g('cfg-taxi-min2') || 0), stopSpeedKmh: Math.max(0, g('cfg-taxi-threshold') || 5), stepBrl: Number.isFinite(g('cfg-taxi-step')) ? Math.max(0, g('cfg-taxi-step')) : 0.40 };
+  localStorage.setItem(TAXI_CFG_KEY, JSON.stringify(taxiCfg)); syncTaxiFlagLabels(); recalcTaxiFare();
+}
+function haversineKm(a, b) { const R = 6371, toRad = d => (d * Math.PI) / 180; const s = Math.sin(toRad(b.lat - a.lat) / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(toRad(b.lon - a.lon) / 2) ** 2; return 2 * R * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s)); }
+function quantizeTaxiStep(val) { const step = Number(taxiCfg.stepBrl) || 0; return step <= 0 ? Number((val || 0).toFixed(2)) : Number((Math.floor((val || 0) / step + 1e-9) * step).toFixed(2)); }
+function computeTaxiFare() {
+  const isFlag2 = document.getElementById('taxi-flag')?.value === '2', baseFare = (taxiState.running || taxiState.distanceKm > 0 || taxiState.stoppedSec > 0) ? (isFlag2 ? taxiCfg.base2 : taxiCfg.base) : 0;
+  const kmCost = taxiState.distanceKm * (isFlag2 ? taxiCfg.perKm2 : taxiCfg.perKm), waitCost = (taxiState.stoppedSec / 60) * (isFlag2 ? taxiCfg.perMinWait2 : taxiCfg.perMinWait);
+  const floorVal = Math.max(baseFare, isFlag2 ? taxiCfg.minFare2 : taxiCfg.minFare);
+  return { total: baseFare > 0 ? Math.max(floorVal, quantizeTaxiStep(baseFare + kmCost + waitCost)) : 0, baseFare, kmCost, waitCost, isFlag2 };
+}
+function recalcTaxiFare() {
+  const { total, baseFare, kmCost, waitCost, isFlag2 } = computeTaxiFare();
+  document.getElementById('taxi-fare').textContent = fmtBRL(total);
+  const m = String(Math.floor(taxiState.stoppedSec / 60)).padStart(2, '0'), s = String(taxiState.stoppedSec % 60).padStart(2, '0');
+  document.getElementById('taxi-breakdown').textContent = `${isFlag2 ? 'Band. 2' : 'Band. 1'} ${fmtBRL(baseFare)} + ${fmtBRL(kmCost)} (${taxiState.distanceKm.toFixed(2)} km) + ${fmtBRL(waitCost)} (${m}:${s})`;
+  document.getElementById('taxi-km').textContent = `${taxiState.distanceKm.toFixed(2).replace('.', ',')} km`; document.getElementById('taxi-stopped').textContent = `${m}:${s}`; document.getElementById('taxi-speed').textContent = `${Math.round(taxiState.speedKmh)} km/h`;
+}
+function startTaxi() {
+  loadTaxiConfig(); if (taxiState.running) return; taxiState.running = true; taxiState.isStopped = true; taxiState.lastTickAt = Date.now();
+  document.getElementById('taxi-start-btn').textContent = 'Corrida em andamento'; recalcTaxiFare();
+  taxiState.tickId = setInterval(() => { if (!taxiState.running) return; const now = Date.now(), dt = Math.max(1, Math.round((now - (taxiState.lastTickAt || now)) / 1000)); taxiState.lastTickAt = now; if (taxiState.manualStopped || taxiState.isStopped || !taxiState.lastCoords) taxiState.stoppedSec += dt; recalcTaxiFare(); }, 1000);
+  if (navigator.geolocation) {
+    taxiState.watchId = navigator.geolocation.watchPosition(pos => {
+      const { latitude: lat, longitude: lon, speed, accuracy } = pos.coords, now = Date.now();
+      if (taxiState.lastCoords) { const km = haversineKm(taxiState.lastCoords, { lat, lon }), dtH = Math.max(0.0005, (now - taxiState.lastCoords.t) / 3600000); taxiState.speedKmh = (typeof speed === 'number' && speed >= 0) ? speed * 3.6 : km / dtH; if ((!accuracy || accuracy <= 80) && km >= 0.003 && km < 2.0) { taxiState.distanceKm += km; taxiState.isStopped = false; } else taxiState.isStopped = true; }
+      taxiState.lastCoords = { lat, lon, t: now }; document.getElementById('taxi-gps-status').textContent = 'GPS: ativo'; recalcTaxiFare();
+    }, () => { taxiState.isStopped = true; document.getElementById('taxi-gps-status').textContent = 'GPS: indisponível (tempo parado ativo)'; }, { enableHighAccuracy: true, maximumAge: 1500, timeout: 8000 });
+  }
+}
+function toggleTaxiStopped() { taxiState.manualStopped = !taxiState.manualStopped; document.getElementById('taxi-stop-toggle-btn').textContent = taxiState.manualStopped ? 'Retomar movimento' : 'Marcar parado'; }
+function addManualTaxiKm(km) { taxiState.distanceKm += Number(km) || 0; recalcTaxiFare(); }
+function resetTaxi() { taxiState.running = false; taxiState.manualStopped = false; taxiState.isStopped = false; taxiState.distanceKm = 0; taxiState.stoppedSec = 0; taxiState.speedKmh = 0; taxiState.lastCoords = null; if (taxiState.tickId) clearInterval(taxiState.tickId); if (taxiState.watchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(taxiState.watchId); document.getElementById('taxi-start-btn').textContent = 'Iniciar corrida'; document.getElementById('taxi-stop-toggle-btn').textContent = 'Marcar parado'; recalcTaxiFare(); }
+function toggleTaxiMoreMenu() { document.getElementById('taxi-more-panel')?.classList.toggle('open'); }
+async function geocodeAddressAB(q) { const data = await (await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=br&q=${encodeURIComponent(q)}`)).json(); if (!Array.isArray(data) || !data.length) throw new Error(`Endereço não encontrado: ${q}`); return { lat: parseFloat(data[0].lat), lon: parseFloat(data[0].lon) }; }
+function calcEstimatedFareForRoute(distKm, durMin, flag) { const isFlag2 = Number(flag) === 2, avg = (isFlag2 ? taxiCfg.base2 : taxiCfg.base) + distKm * (isFlag2 ? taxiCfg.perKm2 : taxiCfg.perKm) + (durMin * 0.15) * (isFlag2 ? taxiCfg.perMinWait2 : taxiCfg.perMinWait); return { avg, low: avg * 0.9, high: avg * 1.15 }; }
+async function estimateTaxiRouteAB() {
+  const origin = (document.getElementById('taxi-origin')?.value || '').trim(), dest = (document.getElementById('taxi-dest')?.value || '').trim();
+  if (!origin || !dest) { alert('Informe Origem (A) e Destino (B).'); return; } loadTaxiConfig(); document.getElementById('taxi-est-status').textContent = 'Consultando rota...';
+  try {
+    const [pA, pB] = await Promise.all([geocodeAddressAB(origin), geocodeAddressAB(dest)]), route = (await (await fetch(`https://router.project-osrm.org/route/v1/driving/${pA.lon},${pA.lat};${pB.lon},${pB.lat}?overview=false`)).json())?.routes?.[0];
+    if (!route) throw new Error('Rota não encontrada');
+    const distKm = route.distance / 1000, durMin = route.duration / 60, b1 = calcEstimatedFareForRoute(distKm, durMin, 1), b2 = calcEstimatedFareForRoute(distKm, durMin, 2);
+    document.getElementById('taxi-est-dist').textContent = `${distKm.toFixed(1).replace('.', ',')} km`; document.getElementById('taxi-est-dur').textContent = `~${Math.max(1, Math.round(durMin))} min`;
+    document.getElementById('taxi-est-b1').textContent = fmtBRL(b1.avg); document.getElementById('taxi-est-b1-range').textContent = `${fmtBRL(b1.low)} – ${fmtBRL(b1.high)}`;
+    document.getElementById('taxi-est-b2').textContent = fmtBRL(b2.avg); document.getElementById('taxi-est-b2-range').textContent = `${fmtBRL(b2.low)} – ${fmtBRL(b2.high)}`;
+    document.getElementById('taxi-est-result').style.display = 'grid'; document.getElementById('taxi-est-status').textContent = 'Rota calculada';
+  } catch (e) { document.getElementById('taxi-est-status').textContent = 'Erro na rota'; alert(e.message || 'Erro ao calcular rota.'); }
+}
+function buildReceiptText(r) { return [`RECIBO DE CORRIDA - ${appConfig.title || 'VP'}`, `Data/Hora: ${r.datetime}`, `Bandeira: ${r.flagLabel}`, `Distância: ${r.kmText}`, `Tempo parado: ${r.stoppedText}`, `Bandeirada: ${fmtBRL(r.base)}`, `Valor KM: ${fmtBRL(r.kmCost)}`, `Tempo parado: ${fmtBRL(r.waitCost)}`, `TOTAL: ${fmtBRL(r.total)}`].join('\n'); }
+function showTaxiReceiptModal(r) { lastTaxiReceipt = r; try { localStorage.setItem('vp_last_taxi_receipt', JSON.stringify(r)); } catch (e) {} const setT = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; }; setT('rcpt-id', '#' + String(r.id).padStart(3, '0')); setT('rcpt-datetime', r.datetime); setT('rcpt-flag', r.flagLabel); setT('rcpt-km', r.kmText); setT('rcpt-stopped', r.stoppedText); setT('rcpt-base', fmtBRL(r.base)); setT('rcpt-km-val', fmtBRL(r.kmCost)); setT('rcpt-wait-val', fmtBRL(r.waitCost)); setT('rcpt-total', fmtBRL(r.total)); document.getElementById('taxi-receipt-modal').style.display = 'flex'; }
+function openLastTaxiReceipt() { let r = lastTaxiReceipt; if (!r) { try { r = JSON.parse(localStorage.getItem('vp_last_taxi_receipt') || 'null'); } catch (e) {} } if (!r) { alert('Nenhum recibo salvo.'); return; } showTaxiReceiptModal(r); }
+function closeTaxiReceiptModal() { document.getElementById('taxi-receipt-modal').style.display = 'none'; setWallet('work'); }
+function copyTaxiReceipt() { if (!lastTaxiReceipt) return; navigator.clipboard?.writeText(buildReceiptText(lastTaxiReceipt)).then(() => alert('Recibo copiado!')).catch(() => {}); }
+function sendTaxiReceiptWhatsApp() { if (!lastTaxiReceipt) return; const txt = encodeURIComponent(buildReceiptText(lastTaxiReceipt)); let phone = (document.getElementById('rcpt-phone')?.value || '').replace(/\D/g, ''); if (phone.length === 10 || phone.length === 11) phone = '55' + phone; window.open(phone ? `https://wa.me/${phone}?text=${txt}` : `https://wa.me/?text=${txt}`, '_blank', 'noopener,noreferrer'); }
+function finishTaxiToEntries() {
+  const { total, baseFare, kmCost, waitCost, isFlag2 } = computeTaxiFare(); if (total <= 0) { alert('Valor da corrida zerado.'); return; }
+  const m = String(Math.floor(taxiState.stoppedSec / 60)).padStart(2, '0'), s = String(taxiState.stoppedSec % 60).padStart(2, '0'), newId = entries.reduce((mx, e) => Math.max(mx, Number(e.id) || 0), 0) + 1, now = new Date();
+  entries.unshift({ id: newId, wallet: 'work', type: 'ganho', category: 'Táxi/particular', date: now.toISOString().slice(0, 10), value: Number(total.toFixed(2)), km: 0, liters: 0, desc: `Taxímetro - ${taxiState.distanceKm.toFixed(2)} km, ${m}:${s} parado` });
+  persist(); const receipt = { id: newId, datetime: now.toLocaleString('pt-BR'), flagLabel: isFlag2 ? 'Bandeira 2' : 'Bandeira 1', kmText: `${taxiState.distanceKm.toFixed(2).replace('.', ',')} km`, stoppedText: `${m}:${s}`, base: baseFare, kmCost, waitCost, total };
+  resetTaxi(); showTaxiReceiptModal(receipt);
+}
+function openAuthModal() { document.getElementById('auth-error').textContent = ''; document.getElementById('auth-modal').style.display = 'flex'; }
+function importCSVFile(ev) {
+  const file = ev.target.files && ev.target.files[0]; if (!file) return; const reader = new FileReader();
+  reader.onload = function(e) {
+    const lines = String(e.target.result || '').split(/\r?\n/).filter(l => l.trim()), imported = [];
+    for (let i = 1; i < lines.length; i++) { const cols = lines[i].match(/(".*?"|[^,]+)/g) || []; if (cols.length < 5) continue; const date = cols[0].replace(/^"|"$/g, '').trim(), type = cols[1].replace(/^"|"$/g, '').trim() || 'ganho', desc = cols[2].replace(/^"|"$/g, '').replace(/""/g, '"').trim(), km = parseInt(cols[3].replace(/^"|"$/g, ''), 10) || 0, value = parseFloat(cols[4].replace(/^"|"$/g, '').replace(',', '.')) || 0; if (date && value > 0) imported.push({ id: Date.now() + i, wallet: 'work', type, category: type, date, value, km, desc }); }
+    entries = dedupeEntriesList(imported.concat(entries)).items; persist(); render(); alert(`Importação concluída (${imported.length} linha(s) lida(s)).`);
+  };
+  reader.readAsText(file); ev.target.value = '';
+}
+function toggleAppMenu(ev) { if (ev) ev.stopPropagation(); const drawer = document.getElementById('app-menu-drawer'), backdrop = document.getElementById('app-menu-backdrop'), willOpen = !drawer.classList.contains('open'); drawer.classList.toggle('open', willOpen); backdrop.classList.toggle('open', willOpen); }
+function closeAppMenu() { document.getElementById('app-menu-drawer')?.classList.remove('open'); document.getElementById('app-menu-backdrop')?.classList.remove('open'); }
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAppMenu(); });
+
+loadAppConfig(); applyAppConfig(); loadData(); loadRecurringRules(); applyRecurringNow(true); setReportPeriod(reportPeriod);
+window.entries = entries; window.maintConfig = maintConfig; window.render = render; window.closeModal = closeModal; window.editEntry = editEntry; window.setWallet = setWallet; window.openAuthModal = openAuthModal;
+</script>
+
+<script type="module">
+  import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+  import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+  import { getFirestore, doc, getDoc, setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+  const DEFAULT_FB_CONFIG = { apiKey: "AIzaSyCzt4DxKkEGl-NgUyFf14L2r31ppGiAH4Q", authDomain: "vp-gasto-diario.firebaseapp.com", projectId: "vp-gasto-diario", storageBucket: "vp-gasto-diario.firebasestorage.app", messagingSenderId: "294883992029", appId: "1:294883992029:web:ff4575810b3f6315f39634", measurementId: "G-SN3WP988TQ" };
+  let fbAuth = null, fbDb = null, currentUser = null, syncTimer = null;
+  function getActiveConfig() { const raw = (localStorage.getItem('vp_fb_config') || '').trim(); if (!raw) { localStorage.setItem('vp_fb_config', JSON.stringify(DEFAULT_FB_CONFIG, null, 2)); return DEFAULT_FB_CONFIG; } try { const p = JSON.parse(raw); if (p && p.apiKey === DEFAULT_FB_CONFIG.apiKey) return p; } catch (e) {} return DEFAULT_FB_CONFIG; }
+  function updateAuthUI(user) {
+    const lbl = document.getElementById('auth-status-label'), emailEl = document.getElementById('menu-account-email'), btn = document.getElementById('auth-btn'), logoutBtn = document.getElementById('auth-logout-btn'), menuLogoutBtn = document.getElementById('menu-logout-btn');
+    if (user) { if (lbl) lbl.textContent = 'Conta conectada'; if (emailEl) emailEl.textContent = user.email || user.uid.slice(0, 12); if (btn) btn.innerHTML = '<span>👤 Trocar conta</span><span style="color:var(--muted);">›</span>'; if (logoutBtn) logoutBtn.style.display = 'inline-block'; if (menuLogoutBtn) menuLogoutBtn.style.display = 'flex'; }
+    else { if (lbl) lbl.textContent = 'Modo Local'; if (emailEl) emailEl.textContent = 'Sem conta conectada'; if (btn) btn.innerHTML = '<span>👤 Conta / Entrar</span><span style="color:var(--muted);">›</span>'; if (logoutBtn) logoutBtn.style.display = 'none'; if (menuLogoutBtn) menuLogoutBtn.style.display = 'none'; }
+  }
+  function applyAdAndPremiumUI() {
+    const banner = document.getElementById('vp-ad-banner');
+    const premBtn = document.getElementById('menu-premium-btn');
+    const d = window.vpAdData;
+    const shouldShowAd = Boolean(d && d.ativo === true && d.texto && !(window.vpBillingEnabled && window.vpIsPremium));
+    if (banner) banner.style.display = shouldShowAd ? 'block' : 'none';
+    if (premBtn) premBtn.style.display = (window.vpBillingEnabled && !window.vpIsPremium) ? 'flex' : 'none';
+  }
+  window.openPremiumModal = function() {
+    const msg = window.vpIsPremium
+      ? 'Sua conta já é Premium — anúncios desativados.'
+      : 'Plano Premium ativo: remova os anúncios e libere recursos extras. Configure o link de pagamento em config_app/monetizacao no Firestore.';
+    alert(msg);
+  };
+  async function pullUserCloudState(user) {
+    if (!fbDb || !user) return; const ref = doc(fbDb, 'users', user.uid, 'state', 'main'), snap = await getDoc(ref);
+    if (snap.exists()) { const data = snap.data() || {}; window.vpIsPremium = data.isPremium === true; if (Array.isArray(data.entries)) { const merged = dedupeEntriesList(data.entries.map(normalizeEntryCategory)).items; entries = merged; window.entries = merged; localStorage.setItem('vp_gasto_diario_v2', JSON.stringify(merged)); } if (data.maintConfig) { maintConfig = { ...MAINT_DEFAULTS, ...data.maintConfig }; window.maintConfig = maintConfig; localStorage.setItem('vp_maintenance_v1', JSON.stringify(maintConfig)); } if (Array.isArray(data.recurringRules)) { recurringRules = data.recurringRules.map(r => ({ ...r, wallet: inferRuleWallet(r) })); window.recurringRules = recurringRules; localStorage.setItem('vp_recurring_v1', JSON.stringify(recurringRules)); } if (data.appConfig) { appConfig = { ...APP_CFG_DEFAULTS, ...data.appConfig }; window.appConfig = appConfig; localStorage.setItem('vp_app_config_v1', JSON.stringify(appConfig)); applyAppConfig(); } }
+    else await setDoc(ref, { entries: [], maintConfig: {}, recurringRules: [], isPremium: false, updatedAt: new Date().toISOString() });
+    applyAdAndPremiumUI();
+    window.render();
+  }
+  async function pushUserCloudState() { if (!fbDb || !currentUser) return; await setDoc(doc(fbDb, 'users', currentUser.uid, 'state', 'main'), { entries: window.entries || [], maintConfig: window.maintConfig || {}, recurringRules: window.recurringRules || [], appConfig: window.appConfig || null, updatedAt: new Date().toISOString() }, { merge: true }); }
+  window.vpCloudSyncDebounced = function() { if (!currentUser) return; clearTimeout(syncTimer); syncTimer = setTimeout(() => { pushUserCloudState().catch(console.error); }, 400); };
+  window.loginFirebase = async function() { try { await signInWithEmailAndPassword(fbAuth, (document.getElementById('auth-email').value || '').trim(), document.getElementById('auth-password').value || ''); window.closeModal('auth-modal'); } catch (e) { document.getElementById('auth-error').textContent = e.message || 'Falha ao entrar.'; } };
+  window.registerFirebase = async function() { try { await createUserWithEmailAndPassword(fbAuth, (document.getElementById('auth-email').value || '').trim(), document.getElementById('auth-password').value || ''); window.closeModal('auth-modal'); } catch (e) { document.getElementById('auth-error').textContent = e.message || 'Falha ao criar conta.'; } };
+  window.signOutFirebase = async function() { try { await signOut(fbAuth); entries = []; window.entries = []; localStorage.removeItem('vp_gasto_diario_v2'); window.render(); window.closeModal('auth-modal'); } catch (e) {} };
+  const app = getApps().length ? getApps()[0] : initializeApp(getActiveConfig());
+  fbAuth = getAuth(app); fbDb = getFirestore(app);
+  onAuthStateChanged(fbAuth, async (user) => { currentUser = user || null; updateAuthUI(currentUser); if (currentUser) await pullUserCloudState(currentUser).catch(console.error); });
+  (async () => {
+    try {
+      const mSnap = await getDoc(doc(fbDb, 'config_app', 'monetizacao'));
+      if (mSnap.exists()) { window.vpBillingEnabled = (mSnap.data() || {}).cobrancaAtiva === true; }
+    } catch (e) {}
+    try {
+      const snap = await getDoc(doc(fbDb, 'anuncios', 'banner_principal'));
+      if (snap.exists()) {
+        const d = snap.data() || {};
+        window.vpAdData = d;
+        if (d.texto) { document.getElementById('vp-ad-texto').textContent = d.texto; document.getElementById('vp-ad-link').href = d.link || '#'; }
+        if (d.imagemUrl) { const img = document.getElementById('vp-ad-img'); img.src = d.imagemUrl; img.style.display = 'block'; }
+      }
+    } catch (e) {}
+    applyAdAndPremiumUI();
+  })();
+</script>
+
+  <nav class="vp-bottom-nav" aria-label="Navegação inferior">
+    <button type="button" class="vp-bnav-btn active" id="bnav-home" onclick="vpNavTo('home')"><span>🏠</span><span>Início</span></button>
+    <button type="button" class="vp-bnav-btn" id="bnav-extract" onclick="vpNavTo('extract')"><span>📄</span><span>Extrato</span></button>
+    <button type="button" class="vp-bnav-fab vp-bnav-mic-main" id="bnav-voice" onclick="toggleVoiceEntry()" title="Falar lançamento por voz" aria-label="Falar lançamento por voz">🎤</button>
+    <button type="button" class="vp-bnav-btn" id="bnav-reports" onclick="vpNavTo('reports')"><span>📊</span><span>Relatórios</span></button>
+    <button type="button" class="vp-bnav-btn" id="bnav-settings" onclick="openCustomizeModal()"><span>⚙</span><span>Ajustes</span></button>
+  </nav>
+  <script>
+    function vpNavTo(section) {
+      ['bnav-home','bnav-extract','bnav-reports','bnav-settings'].forEach(id => document.getElementById(id)?.classList.remove('active'));
+      if (section === 'home') {
+        document.getElementById('bnav-home')?.classList.add('active');
+        setWallet('work');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (section === 'extract') {
+        document.getElementById('bnav-extract')?.classList.add('active');
+        document.getElementById('entries-table')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else if (section === 'reports') {
+        document.getElementById('bnav-reports')?.classList.add('active');
+        const panel = document.getElementById('rep-more-panel');
+        if (panel && !panel.classList.contains('open')) toggleRepDetails();
+        document.getElementById('period-report-hub')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+  </script>
+
+  <div class="vp-voice-modal" id="vp-voice-modal" role="dialog" aria-modal="true" aria-label="Lançamento por voz">
+    <div class="vp-voice-sheet">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <div class="vp-voice-status" id="voice-status">🎤 Ouvindo... fale o valor e o tipo</div>
+        <button type="button" class="btn-xs" onclick="closeVoiceModal()">Fechar ✕</button>
+      </div>
+      <div class="vp-voice-transcript" id="voice-transcript">Ex: "ganhei 85 na uber" ou "gastei 120 de álcool km 128050"</div>
+      <div class="vp-voice-preview" id="voice-preview">Aguardando fala...</div>
+      <div class="vp-voice-actions">
+        <button type="button" class="btn-sm" id="voice-retry-btn" onclick="startVoiceRecognition()">Falar novamente</button>
+        <button type="button" class="btn-primary" id="voice-confirm-btn" onclick="confirmVoiceEntryNow()">Salvar agora</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      let rec = null, lastParsed = null, autoSaveTimer = null, isListening = false;
+
+      function parsePtBrNumber(raw) {
+        const s = String(raw || '').replace(',', '.').trim();
+        const v = parseFloat(s);
+        return Number.isFinite(v) ? v : 0;
+      }
+
+      function parseVoiceCommand(text) {
+        const low = String(text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        const valMatch = low.match(/(?:r\$\s*)?(\d+(?:[.,]\d{1,2})?)/);
+        const value = valMatch ? parsePtBrNumber(valMatch[1]) : 0;
+        const kmMatch = low.match(/(?:km|odometro|hodometro)\s*(\d{4,7})/);
+        const km = kmMatch ? parseInt(kmMatch[1], 10) : 0;
+
+        let wallet = (typeof activeWallet !== 'undefined' && activeWallet === 'personal') ? 'personal' : 'work';
+        let type = 'ganho';
+        let category = 'Uber/99';
+
+        if (/casa|pessoal|boleto|agua|luz|energia|aluguel|mercado|internet|cartao/.test(low)) {
+          wallet = 'personal';
+        }
+
+        if (/gastei|paguei|despesa|conta|boleto|combustivel|abasteci|alcool|etanol|gasolina|servico|oficina|oleo|pneu|freio/.test(low)) {
+          if (/servico|oficina|oleo|pneu|freio|pastilha|manutencao/.test(low)) {
+            type = 'servico';
+            category = 'Serviço';
+          } else if (/gasolina/.test(low)) {
+            type = 'combustivel';
+            category = 'Gasolina';
+            wallet = 'work';
+          } else if (/alcool|etanol|combustivel|abasteci/.test(low)) {
+            type = 'combustivel';
+            category = 'Álcool';
+            wallet = 'work';
+          } else {
+            type = 'despesa';
+            category = wallet === 'personal' ? 'Boleto' : 'Outros';
+          }
+        } else {
+          type = 'ganho';
+          if (wallet === 'personal') {
+            category = 'Renda extra';
+          } else if (/taxi|particular|combinado/.test(low)) {
+            category = 'Táxi/particular';
+          } else {
+            category = 'Uber/99';
+          }
+        }
+
+        return {
+          wallet,
+          type,
+          category,
+          value,
+          km,
+          desc: text.trim() || category
+        };
+      }
+
+      function renderVoicePreview(p) {
+        const el = document.getElementById('voice-preview');
+        if (!el) return;
+        if (!p || p.value <= 0) {
+          el.textContent = 'Não identifiquei valor ainda. Fale algo como "ganhei 95 na uber" ou "gastei 60 de gasolina".';
+          return;
+        }
+        const labelType = p.type === 'ganho' ? 'GANHO' : (p.type === 'combustivel' ? 'COMBUSTÍVEL' : (p.type === 'servico' ? 'MANUTENÇÃO' : 'DESPESA'));
+        el.innerHTML = `<strong>${labelType}</strong> • ${p.wallet === 'personal' ? 'Pessoal' : 'Trabalho'} • <strong>${fmtBRL(p.value)}</strong> (${p.category})${p.km ? ` • KM ${p.km}` : ''}`;
+      }
+
+      function saveParsedEntry(p) {
+        if (!p || p.value <= 0) return false;
+        const nowDate = new Date().toISOString().slice(0, 10);
+        const candidate = {
+          id: 0,
+          wallet: p.wallet,
+          type: p.type,
+          category: p.category,
+          date: nowDate,
+          value: Number(p.value.toFixed(2)),
+          km: p.wallet === 'personal' ? 0 : (p.km || 0),
+          liters: 0,
+          fullTank: false,
+          desc: p.desc
+        };
+        const sig = entryDedupeKey(candidate);
+        if (sig === lastSaveSignature && (Date.now() - lastSaveAt) < 4000) return false;
+        candidate.id = entries.reduce((m, e) => Math.max(m, Number(e.id) || 0), 0) + 1;
+        entries.unshift(candidate);
+        lastSaveSignature = sig;
+        lastSaveAt = Date.now();
+        persist();
+        if (typeof render === 'function') render();
+        return true;
+      }
+
+      window.closeVoiceModal = function() {
+        clearTimeout(autoSaveTimer);
+        if (rec && isListening) {
+          try { rec.stop(); } catch (e) {}
+        }
+        isListening = false;
+        document.getElementById('bnav-voice')?.classList.remove('listening');
+        document.getElementById('vp-voice-modal')?.classList.remove('open');
+      };
+
+      window.confirmVoiceEntryNow = function() {
+        clearTimeout(autoSaveTimer);
+        if (lastParsed && lastParsed.value > 0) {
+          saveParsedEntry(lastParsed);
+          window.closeVoiceModal();
+        }
+      };
+
+      window.startVoiceRecognition = function() {
+        clearTimeout(autoSaveTimer);
+        const statusEl = document.getElementById('voice-status');
+        const transcriptEl = document.getElementById('voice-transcript');
+        if (!SpeechRec) {
+          if (statusEl) statusEl.textContent = 'Reconhecimento de voz não suportado neste navegador.';
+          if (transcriptEl) transcriptEl.textContent = 'Use o Chrome/Android com microfone ativado ou o botão +.';
+          return;
+        }
+        try { if (rec && isListening) rec.stop(); } catch (e) {}
+        rec = new SpeechRec();
+        rec.lang = 'pt-BR';
+        rec.interimResults = true;
+        rec.maxAlternatives = 1;
+        isListening = true;
+        document.getElementById('bnav-voice')?.classList.add('listening');
+        if (statusEl) statusEl.textContent = '🎤 Ouvindo... fale agora';
+
+        rec.onresult = function(event) {
+          let text = '';
+          for (let i = 0; i < event.results.length; i++) {
+            text += event.results[i][0].transcript + ' ';
+          }
+          text = text.trim();
+          if (transcriptEl) transcriptEl.textContent = text;
+          lastParsed = parseVoiceCommand(text);
+          renderVoicePreview(lastParsed);
+          const isFinal = event.results[event.results.length - 1].isFinal;
+          if (isFinal && lastParsed && lastParsed.value > 0) {
+            if (statusEl) statusEl.textContent = '✅ Salvando automaticamente em 1,5s...';
+            clearTimeout(autoSaveTimer);
+            autoSaveTimer = setTimeout(() => {
+              if (lastParsed && lastParsed.value > 0) {
+                saveParsedEntry(lastParsed);
+                window.closeVoiceModal();
+              }
+            }, 1500);
+          }
+        };
+
+        rec.onerror = function(ev) {
+          isListening = false;
+          document.getElementById('bnav-voice')?.classList.remove('listening');
+          if (statusEl) statusEl.textContent = '⚠️ Não foi possível capturar áudio (' + (ev.error || 'erro') + ')';
+        };
+
+        rec.onend = function() {
+          isListening = false;
+          document.getElementById('bnav-voice')?.classList.remove('listening');
+        };
+
+        try { rec.start(); } catch (e) {}
+      };
+
+      window.toggleVoiceEntry = function() {
+        const modal = document.getElementById('vp-voice-modal');
+        if (!modal) return;
+        if (modal.classList.contains('open')) {
+          window.closeVoiceModal();
+          return;
+        }
+        lastParsed = null;
+        document.getElementById('voice-transcript').textContent = 'Ouvindo...';
+        renderVoicePreview(null);
+        modal.classList.add('open');
+        window.startVoiceRecognition();
+      };
+    })();
+  </script>
+
+<script>
+(function bindClickableKpis() {
+  const goReport = (type, targetId) => {
+    const typeSel = document.getElementById('filter-type');
+    if (typeSel && type) typeSel.value = type;
+    const panel = document.getElementById('rep-more-panel');
+    if (panel && !panel.classList.contains('open') && typeof toggleRepDetails === 'function') {
+      toggleRepDetails();
+    }
+    if (typeof render === 'function') render();
+    const target = document.getElementById(targetId) || document.getElementById('period-report-hub');
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const workActions = [
+    { type: 'ganho', targetId: 'period-report-hub' },
+    { type: 'servico', targetId: 'maintenance-section' },
+    { type: 'combustivel', targetId: 'period-report-hub' },
+    { type: 'all', targetId: 'period-report-hub' }
+  ];
+  document.querySelectorAll('#work-kpis .kpi-ring-card').forEach((card, idx) => {
+    const cfg = workActions[idx]; if (!cfg) return;
+    card.setAttribute('role', 'button'); card.setAttribute('tabindex', '0');
+    card.addEventListener('click', () => goReport(cfg.type, cfg.targetId));
+    card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goReport(cfg.type, cfg.targetId); } });
+  });
+
+  const persActions = [
+    { type: 'all', targetId: 'period-report-hub' },
+    { type: 'despesa', targetId: 'entries-table' },
+    { type: 'all', targetId: 'period-report-hub' },
+    { type: 'despesa', targetId: 'period-report-hub' }
+  ];
+  document.querySelectorAll('#personal-kpis .kpi-ring-card').forEach((card, idx) => {
+    const cfg = persActions[idx]; if (!cfg) return;
+    card.setAttribute('role', 'button'); card.setAttribute('tabindex', '0');
+    card.addEventListener('click', () => goReport(cfg.type, cfg.targetId));
+    card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goReport(cfg.type, cfg.targetId); } });
+  });
+})();
+</script>
+</body>
+</html>
