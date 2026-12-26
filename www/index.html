@@ -83,6 +83,7 @@
   .menu-item.danger { color: #fca5a5; }
   .menu-divider { height: 1px; background: #1b2a47; margin: 2px 4px; }
 
+  /* Segmented wallet tabs like screenshot */
   .wallet-bar {
     display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px;
     background: rgba(14,22,38,0.9); border: 1px solid #1c2c4a;
@@ -96,6 +97,7 @@
   }
   .wallet-btn.active { background: var(--blue); color: #fff; box-shadow: 0 4px 14px rgba(37,99,235,0.35); }
 
+  /* Quick actions row (compact pill/grid) */
   .top-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
   .action-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
   .btn-big {
@@ -113,6 +115,7 @@
   }
   .btn-chip:hover { border-color: #3b82f6; color: #fff; }
 
+  /* 2x2 KPI cards matching screenshot */
   .kpi-rings-grid {
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px; margin-bottom: 12px;
@@ -129,6 +132,8 @@
   .kpi-ring-label { font-size: 0.72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
   .kpi-ring-val { font-size: 1.38rem; font-weight: 800; letter-spacing: -0.02em; word-break: break-word; }
   .kpi-ring-sub { font-size: 0.72rem; color: var(--muted); }
+
+  /* Taximeter shortcut banner like screenshot */
 
   .shift-bar {
     background: linear-gradient(90deg, rgba(16,185,129,0.14), rgba(15,27,51,0.92));
@@ -148,6 +153,7 @@
     background: linear-gradient(135deg, #dc2626, #ef4444); border: none; color: #fff;
     padding: 9px 14px; border-radius: 11px; font-size: 0.84rem; font-weight: 800; cursor: pointer;
   }
+
 
   .fuel-autonomy-card {
     background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(15, 27, 51, 0.94));
@@ -282,6 +288,7 @@
   .b-despesa { background: rgba(239,68,68,0.16); color: #f87171; }
   .b-servico { background: rgba(59,130,246,0.16); color: #60a5fa; }
 
+  /* Bottom navigation bar inspired by screenshot */
   .vp-bottom-nav {
     position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%);
     width: min(920px, calc(100% - 20px));
@@ -386,6 +393,7 @@
   .vp-bnav-mic.listening { background: linear-gradient(135deg, #dc2626, #ef4444); animation: pulseMic 1s infinite; }
   @keyframes pulseMic { 0%,100% { transform: scale(1); } 50% { transform: scale(1.09); } }
 
+
   .vp-bnav-mic-main {
     background: linear-gradient(135deg, #059669, #10b981) !important;
     font-size: 1.35rem !important;
@@ -396,6 +404,7 @@
     animation: pulseMic 1s infinite;
     box-shadow: 0 8px 22px rgba(239,68,68,0.55) !important;
   }
+
 </style>
 </head>
 <body>
@@ -572,6 +581,8 @@
       <span id="fa-detail-right">Consumo real: —</span>
     </div>
   </section>
+
+
 
   <div class="kpi-rings-grid" id="personal-kpis" style="display:none;">
     <div class="kpi-ring-card">
@@ -1075,6 +1086,7 @@ function renderFuelAutonomy(workEntries, maxKm, cycleStats) {
   const totalRange = kml > 0 ? (tankCap * kml) : 0;
   const safeRange = kml > 0 ? ((tankCap - reserve) * kml) : 0;
 
+  // Determine km driven since last full tank or last fuel event
   const fuelEvents = (workEntries || [])
     .filter(e => e.type === 'combustivel' && Number(e.km) > 0)
     .slice()
@@ -1228,4 +1240,764 @@ function render() {
 }
 function recalcFuelModal() {
   const typeEl = document.getElementById('m-type'), catEl = document.getElementById('m-category'), box = document.getElementById('m-fuel-calc-box'), valLabel = document.getElementById('m-value-label');
-  const val = parseFloat(document.getElementById
+  const val = parseFloat(document.getElementById('m-value').value || '0') || 0, price = parseFloat(document.getElementById('m-unit-price').value || '0') || 0, wVal = document.getElementById('m-wallet')?.value || activeWallet;
+  const isFuel = wVal === 'work' && typeEl?.value === 'combustivel' && catEl?.value !== 'Outros';
+  if (box) box.style.display = isFuel ? 'block' : 'none'; if (valLabel) valLabel.textContent = isFuel ? 'Valor total do abastecimento (R$)' : 'Valor (R$)';
+  const liters = (isFuel && val > 0 && price > 0) ? (val / price) : 0;
+  document.getElementById('m-liters').value = liters > 0 ? liters.toFixed(3) : '';
+  const out = document.getElementById('m-calc-liters'); if (out) out.textContent = `${liters.toFixed(2).replace('.', ',')} L`;
+}
+function syncCategoryOptions(selectedCat) {
+  const w = document.getElementById('m-wallet')?.value || activeWallet, typeEl = document.getElementById('m-type'), catEl = document.getElementById('m-category');
+  if (!typeEl || !catEl) return;
+  const t = typeEl.value, c = appConfig.cats || APP_CFG_DEFAULTS.cats;
+  const opts = w === 'personal' ? (t === 'ganho' ? (c.persGain || ['Salário']) : (c.persExpense || ['Outros'])) : (t === 'ganho' ? (c.workGain || ['Uber/99']) : ((c.workFuel || []).concat(c.workExpense || ['Outros'])));
+  catEl.innerHTML = opts.map(o => `<option value="${o}">${o}</option>`).join(''); catEl.value = (selectedCat && opts.includes(selectedCat)) ? selectedCat : opts[0]; catEl.onchange = recalcFuelModal;
+  const hint = document.getElementById('m-km-hint'); if (hint) hint.style.display = (w === 'work' && t === 'ganho') ? 'block' : 'none'; recalcFuelModal();
+}
+function syncTypeOptionsForMode(modeType, wallet) {
+  const typeEl = document.getElementById('m-type');
+  if (!typeEl) return;
+  const isGainMode = modeType === 'ganho';
+  if (wallet === 'personal') {
+    typeEl.innerHTML = isGainMode
+      ? '<option value="ganho">Ganho / Entrada</option>'
+      : '<option value="despesa">Outros / Despesa</option>';
+  } else {
+    typeEl.innerHTML = isGainMode
+      ? '<option value="ganho">Ganho</option>'
+      : '<option value="combustivel">Combustível</option><option value="despesa">Outros / Despesa</option><option value="servico">Serviço / Manutenção</option>';
+  }
+}
+function openEntryModal(defaultType, defaultCategory, defaultWallet) {
+  editingEntryId = null; const w = defaultWallet || activeWallet; document.getElementById('m-wallet').value = w; const type = defaultType || 'ganho'; syncTypeOptionsForMode(type, w); document.getElementById('m-type').value = type;
+  syncCategoryOptions(defaultCategory); document.getElementById('m-date').value = new Date().toISOString().slice(0, 10);
+  ['m-value','m-unit-price','m-liters','m-km','m-hours','m-desc'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; }); document.getElementById('m-full-tank').checked = false;
+  document.getElementById('entry-modal-title').textContent = type === 'ganho' ? 'Novo Ganho' : 'Novo Gasto'; document.getElementById('entry-modal').style.display = 'flex';
+}
+function editEntry(id) {
+  const item = entries.find(e => Number(e.id) === Number(id) || e.id === id); if (!item) return;
+  editingEntryId = item.id; const w = getEntryWallet(item); document.getElementById('m-wallet').value = w; syncTypeOptionsForMode(item.type === 'ganho' ? 'ganho' : 'gasto', w); document.getElementById('m-type').value = item.type || 'ganho';
+  syncCategoryOptions(item.category); document.getElementById('m-date').value = item.date || new Date().toISOString().slice(0, 10); document.getElementById('m-value').value = item.value ?? '';
+  const lts = extractLiters(item); document.getElementById('m-liters').value = lts || ''; document.getElementById('m-unit-price').value = (lts > 0 && Number(item.value) > 0) ? (Number(item.value) / lts).toFixed(3) : '';
+  document.getElementById('m-full-tank').checked = Boolean(item.fullTank); recalcFuelModal(); document.getElementById('m-km').value = item.km || ''; if (document.getElementById('m-hours')) document.getElementById('m-hours').value = item.hours || ''; document.getElementById('m-desc').value = item.desc || item.category || '';
+  document.getElementById('entry-modal-title').textContent = 'Editar Lançamento'; document.getElementById('entry-modal').style.display = 'flex';
+}
+function closeModal(id) { editingEntryId = null; document.getElementById(id).style.display = 'none'; }
+function saveEntry() {
+  if (isSavingEntry) return; const val = parseFloat(document.getElementById('m-value').value); if (!val || val <= 0) { alert('Informe um valor válido.'); return; }
+  const wallet = document.getElementById('m-wallet').value || activeWallet; let type = document.getElementById('m-type').value; const category = document.getElementById('m-category').value;
+  if (wallet === 'personal') type = (type === 'ganho') ? 'ganho' : 'despesa'; else if (type !== 'ganho' && type !== 'servico') type = (category === 'Outros') ? 'despesa' : 'combustivel';
+  const date = document.getElementById('m-date').value; recalcFuelModal();
+  const km = parseInt(document.getElementById('m-km').value || '0', 10) || 0, hours = parseFloat((document.getElementById('m-hours')?.value || '0').replace(',', '.')) || 0, unitPrice = parseFloat(document.getElementById('m-unit-price').value || '0') || 0;
+  const liters = (type === 'combustivel' && unitPrice > 0) ? (val / unitPrice) : (parseFloat(document.getElementById('m-liters').value || '0') || 0);
+  const fullTank = type === 'combustivel' && Boolean(document.getElementById('m-full-tank').checked);
+  const rawDesc = document.getElementById('m-desc').value.trim(), desc = rawDesc || (liters > 0 ? `${category} - ${liters.toFixed(2)}L` : category);
+  if (editingEntryId !== null) { const idx = entries.findIndex(e => e.id === editingEntryId); if (idx !== -1) entries[idx] = { ...entries[idx], wallet, type, category, date, value: val, km: wallet === 'personal' ? 0 : km, hours: wallet === 'personal' ? 0 : hours, liters: wallet === 'personal' ? 0 : liters, fullTank, desc }; editingEntryId = null; }
+  else {
+    const candidate = { id: 0, wallet, type, category, date, value: val, km: wallet === 'personal' ? 0 : km, hours: wallet === 'personal' ? 0 : hours, liters: wallet === 'personal' ? 0 : liters, fullTank, desc };
+    const sig = entryDedupeKey(candidate); if (sig === lastSaveSignature && (Date.now() - lastSaveAt) < 15000 && !confirm('Lançamento duplicado recente. Salvar mesmo assim?')) return;
+    isSavingEntry = true; candidate.id = entries.reduce((m, e) => Math.max(m, e.id || 0), 0) + 1; entries.unshift(candidate); lastSaveSignature = sig; lastSaveAt = Date.now();
+  }
+  persist(); isSavingEntry = false; closeModal('entry-modal'); render();
+}
+function delEntry(id) { if (!confirm('Remover este lançamento?')) return; entries = entries.filter(e => e.id !== id); persist(); render(); }
+function openCloudModal() { document.getElementById('fb-config').value = localStorage.getItem('vp_fb_config') || ''; document.getElementById('cloud-modal').style.display = 'flex'; }
+function saveCloudConfig() { const raw = document.getElementById('fb-config').value.trim(); if (raw) { try { JSON.parse(raw); } catch (e) { alert('JSON inválido.'); return; } } localStorage.setItem('vp_fb_config', raw); closeModal('cloud-modal'); alert('Configuração salva.'); }
+function exportCSV() {
+  const header = 'carteira,data,tipo,categoria,descricao,km,litros,valor\n';
+  const rows = entries.map(e => `${getEntryWallet(e)},${e.date},${e.type},"${(e.category||'').replace(/"/g,'""')}","${(e.desc||'').replace(/"/g,'""')}",${e.km||0},${extractLiters(e)},${e.value}`).join('\n');
+  const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'controle_diario_vp.csv'; a.click();
+}
+function loadRecurringRules() { try { const raw = localStorage.getItem(RECURRING_KEY); recurringRules = raw ? JSON.parse(raw) : []; if (!Array.isArray(recurringRules)) recurringRules = []; recurringRules = recurringRules.map(r => ({ ...r, wallet: inferRuleWallet(r) })); } catch (e) { recurringRules = []; } window.recurringRules = recurringRules; }
+function saveRecurringStorage() { localStorage.setItem(RECURRING_KEY, JSON.stringify(recurringRules)); window.recurringRules = recurringRules; if (typeof window.vpCloudSyncDebounced === 'function') window.vpCloudSyncDebounced(); }
+function openRecurringModal(id) {
+  loadRecurringRules(); editingRecurringId = null;
+  if (id) { const rule = recurringRules.find(r => r.id === id); if (rule) { editingRecurringId = rule.id; document.getElementById('rec-modal-title').textContent = 'Editar Custo Fixo'; document.getElementById('rec-wallet').value = inferRuleWallet(rule); document.getElementById('rec-desc').value = rule.desc || ''; document.getElementById('rec-category').value = rule.category || 'Outros'; document.getElementById('rec-value').value = rule.value || ''; document.getElementById('rec-day').value = rule.day || 10; document.getElementById('rec-start').value = rule.startDate || new Date().toISOString().slice(0, 10); document.getElementById('rec-installments').value = rule.totalInstallments || ''; document.getElementById('recurring-modal').style.display = 'flex'; return; } }
+  document.getElementById('rec-modal-title').textContent = 'Novo Custo Fixo Recorrente'; document.getElementById('rec-wallet').value = activeWallet; document.getElementById('rec-desc').value = ''; document.getElementById('rec-category').value = activeWallet === 'personal' ? 'Aluguel' : 'Parcela do veículo'; document.getElementById('rec-value').value = ''; document.getElementById('rec-day').value = '10'; document.getElementById('rec-start').value = new Date().toISOString().slice(0, 10); document.getElementById('rec-installments').value = ''; document.getElementById('recurring-modal').style.display = 'flex';
+}
+function saveRecurringRule() {
+  loadRecurringRules(); const wallet = document.getElementById('rec-wallet').value || activeWallet, desc = (document.getElementById('rec-desc').value || '').trim(), category = document.getElementById('rec-category').value || 'Outros';
+  const value = parseFloat(document.getElementById('rec-value').value || '0'), day = Math.min(28, Math.max(1, parseInt(document.getElementById('rec-day').value || '10', 10) || 10));
+  const startDate = document.getElementById('rec-start').value || new Date().toISOString().slice(0, 10), totalRaw = parseInt(document.getElementById('rec-installments').value || '0', 10), totalInstallments = totalRaw > 0 ? totalRaw : null;
+  if (!desc || !value || value <= 0) { alert('Informe descrição e valor mensal válido.'); return; }
+  if (editingRecurringId) { const idx = recurringRules.findIndex(r => r.id === editingRecurringId); if (idx !== -1) { recurringRules[idx] = { ...recurringRules[idx], wallet, desc, category, value, day, startDate, totalInstallments, active: true }; entries = entries.map(e => e.recurringId === editingRecurringId ? { ...e, wallet, category } : e); persist(); } }
+  else recurringRules.push({ id: 'rec_' + Date.now(), wallet, desc, category, value, day, startDate, totalInstallments, active: true, appliedMonths: [] });
+  saveRecurringStorage(); closeModal('recurring-modal'); applyRecurringNow(true);
+}
+function deleteRecurringRule(id) { if (!confirm('Excluir este custo fixo recorrente?')) return; loadRecurringRules(); recurringRules = recurringRules.filter(r => r.id !== id); saveRecurringStorage(); renderRecurringTable(); }
+function monthDiffInclusive(startYM, endYM) { const [sy, sm] = startYM.split('-').map(Number), [ey, em] = endYM.split('-').map(Number); return (!sy || !sm || !ey || !em) ? 0 : (ey - sy) * 12 + (em - sm) + 1; }
+function applyRecurringNow(silent) {
+  loadRecurringRules(); if (!recurringRules.length) { renderRecurringTable(); return; }
+  const currentYM = new Date().toISOString().slice(0, 7); let added = 0;
+  recurringRules.forEach(rule => {
+    if (rule.active === false) return; const ruleWallet = inferRuleWallet(rule); rule.wallet = ruleWallet; const startYM = (rule.startDate || currentYM).slice(0, 7); if (startYM > currentYM) return;
+    const maxMonths = rule.totalInstallments ? Math.min(monthDiffInclusive(startYM, currentYM), rule.totalInstallments) : monthDiffInclusive(startYM, currentYM);
+    const applied = Array.isArray(rule.appliedMonths) ? [...rule.appliedMonths] : []; let [y, m] = startYM.split('-').map(Number);
+    for (let i = 1; i <= maxMonths; i++) {
+      const ym = `${y}-${String(m).padStart(2, '0')}`;
+      if (!applied.includes(ym)) {
+        const dayStr = String(rule.day || 10).padStart(2, '0');
+        if (!entries.some(e => e.recurringId === rule.id && e.recurringMonth === ym)) {
+          entries.unshift({ id: entries.reduce((mx, e) => Math.max(mx, Number(e.id) || 0), 0) + 1, wallet: ruleWallet, type: 'despesa', category: rule.category || 'Outros', date: `${ym}-${dayStr}`, value: Number(rule.value) || 0, km: 0, liters: 0, recurringId: rule.id, recurringMonth: ym, desc: `${rule.desc}${rule.totalInstallments ? ` (${i}/${rule.totalInstallments})` : ' (Mensal)'}` });
+          added++;
+        }
+        applied.push(ym);
+      }
+      m++; if (m > 12) { m = 1; y++; }
+    }
+    rule.appliedMonths = applied;
+  });
+  if (added > 0) { saveRecurringStorage(); persist(); render(); if (!silent) alert(`${added} lançamento(s) fixo(s) adicionado(s).`); }
+  else { renderRecurringTable(); if (!silent) alert('Todos os custos fixos até o mês atual já foram lançados.'); }
+}
+function renderRecurringTable() {
+  loadRecurringRules(); const tbody = document.querySelector('#recurring-table tbody'); if (!tbody) return;
+  const filteredRules = recurringRules.filter(r => inferRuleWallet(r) === activeWallet);
+  if (!filteredRules.length) { tbody.innerHTML = `<tr><td colspan="6" class="subtitle">Nenhum custo fixo cadastrado na carteira ${activeWallet === 'personal' ? 'Pessoal' : 'Trabalho'}.</td></tr>`; return; }
+  tbody.innerHTML = filteredRules.map(r => { const used = Array.isArray(r.appliedMonths) ? r.appliedMonths.length : 0; return `<tr><td><strong>${(r.desc || '').replace(/</g,'&lt;')}</strong></td><td>${inferRuleWallet(r) === 'personal' ? '🏠 Pessoal' : '🚗 Trabalho'} • ${(r.category || '').replace(/</g,'&lt;')}</td><td class="num text-red">${fmtBRL(r.value)}</td><td>${r.totalInstallments ? `${used}/${r.totalInstallments} parcelas` : `${used} meses (contínuo)`}</td><td>Dia ${r.day || 10}</td><td class="num" style="white-space:nowrap;"><button class="btn-sm" style="padding:3px 7px;margin-right:4px;" onclick="openRecurringModal('${r.id}')">✎</button><button class="btn-sm" style="padding:3px 7px;" onclick="deleteRecurringRule('${r.id}')">✕</button></td></tr>`; }).join('');
+}
+
+let taxiCfg = { base: 6.0, perKm: 3.5, perMinWait: 0.8, minFare: 0.0, base2: 7.8, perKm2: 4.55, perMinWait2: 1.04, minFare2: 0.0, stopSpeedKmh: 5, stepBrl: 0.40 };
+let taxiState = { running: false, manualStopped: false, isStopped: false, distanceKm: 0, stoppedSec: 0, speedKmh: 0, lastCoords: null, watchId: null, tickId: null, lastTickAt: null };
+let lastTaxiReceipt = null;
+function toggleTaxiConfigMenu() { const panel = document.getElementById('taxi-config-panel'); if (panel) panel.style.display = panel.style.display === 'block' ? 'none' : 'block'; }
+function syncTaxiFlagLabels() { const sel = document.getElementById('taxi-flag'); if (!sel) return; sel.options[0].textContent = `Bandeira 1 (R$ ${Number(taxiCfg.perKm).toFixed(2).replace('.', ',')}/km)`; sel.options[1].textContent = `Bandeira 2 (R$ ${Number(taxiCfg.perKm2).toFixed(2).replace('.', ',')}/km)`; }
+function loadTaxiConfig() {
+  try { const raw = localStorage.getItem(TAXI_CFG_KEY); if (raw) taxiCfg = { ...taxiCfg, ...JSON.parse(raw) }; } catch (e) {}
+  const map = { 'cfg-taxi-base': taxiCfg.base, 'cfg-taxi-km': taxiCfg.perKm, 'cfg-taxi-wait': taxiCfg.perMinWait, 'cfg-taxi-min': taxiCfg.minFare, 'cfg-taxi-base2': taxiCfg.base2, 'cfg-taxi-km2': taxiCfg.perKm2, 'cfg-taxi-wait2': taxiCfg.perMinWait2, 'cfg-taxi-min2': taxiCfg.minFare2, 'cfg-taxi-threshold': taxiCfg.stopSpeedKmh, 'cfg-taxi-step': (Number(taxiCfg.stepBrl) || 0.4).toFixed(2) };
+  Object.entries(map).forEach(([id, v]) => { const el = document.getElementById(id); if (el) el.value = v; }); syncTaxiFlagLabels();
+}
+function saveTaxiConfig() {
+  const g = id => parseFloat(document.getElementById(id)?.value);
+  taxiCfg = { base: Math.max(0, g('cfg-taxi-base') || 0), perKm: Math.max(0, g('cfg-taxi-km') || 0), perMinWait: Math.max(0, g('cfg-taxi-wait') || 0), minFare: Math.max(0, g('cfg-taxi-min') || 0), base2: Math.max(0, g('cfg-taxi-base2') || 0), perKm2: Math.max(0, g('cfg-taxi-km2') || 0), perMinWait2: Math.max(0, g('cfg-taxi-wait2') || 0), minFare2: Math.max(0, g('cfg-taxi-min2') || 0), stopSpeedKmh: Math.max(0, g('cfg-taxi-threshold') || 5), stepBrl: Number.isFinite(g('cfg-taxi-step')) ? Math.max(0, g('cfg-taxi-step')) : 0.40 };
+  localStorage.setItem(TAXI_CFG_KEY, JSON.stringify(taxiCfg)); syncTaxiFlagLabels(); recalcTaxiFare();
+}
+function haversineKm(a, b) { const R = 6371, toRad = d => (d * Math.PI) / 180; const s = Math.sin(toRad(b.lat - a.lat) / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(toRad(b.lon - a.lon) / 2) ** 2; return 2 * R * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s)); }
+function quantizeTaxiStep(val) { const step = Number(taxiCfg.stepBrl) || 0; return step <= 0 ? Number((val || 0).toFixed(2)) : Number((Math.floor((val || 0) / step + 1e-9) * step).toFixed(2)); }
+function computeTaxiFare() {
+  const isFlag2 = document.getElementById('taxi-flag')?.value === '2', baseFare = (taxiState.running || taxiState.distanceKm > 0 || taxiState.stoppedSec > 0) ? (isFlag2 ? taxiCfg.base2 : taxiCfg.base) : 0;
+  const kmCost = taxiState.distanceKm * (isFlag2 ? taxiCfg.perKm2 : taxiCfg.perKm), waitCost = (taxiState.stoppedSec / 60) * (isFlag2 ? taxiCfg.perMinWait2 : taxiCfg.perMinWait);
+  const floorVal = Math.max(baseFare, isFlag2 ? taxiCfg.minFare2 : taxiCfg.minFare);
+  return { total: baseFare > 0 ? Math.max(floorVal, quantizeTaxiStep(baseFare + kmCost + waitCost)) : 0, baseFare, kmCost, waitCost, isFlag2 };
+}
+function recalcTaxiFare() {
+  const { total, baseFare, kmCost, waitCost, isFlag2 } = computeTaxiFare();
+  document.getElementById('taxi-fare').textContent = fmtBRL(total);
+  const m = String(Math.floor(taxiState.stoppedSec / 60)).padStart(2, '0'), s = String(taxiState.stoppedSec % 60).padStart(2, '0');
+  document.getElementById('taxi-breakdown').textContent = `${isFlag2 ? 'Band. 2' : 'Band. 1'} ${fmtBRL(baseFare)} + ${fmtBRL(kmCost)} (${taxiState.distanceKm.toFixed(2)} km) + ${fmtBRL(waitCost)} (${m}:${s})`;
+  document.getElementById('taxi-km').textContent = `${taxiState.distanceKm.toFixed(2).replace('.', ',')} km`; document.getElementById('taxi-stopped').textContent = `${m}:${s}`; document.getElementById('taxi-speed').textContent = `${Math.round(taxiState.speedKmh)} km/h`;
+}
+function startTaxi() {
+  loadTaxiConfig(); if (taxiState.running) return; taxiState.running = true; taxiState.isStopped = true; taxiState.lastTickAt = Date.now();
+  document.getElementById('taxi-start-btn').textContent = 'Corrida em andamento'; recalcTaxiFare();
+  taxiState.tickId = setInterval(() => { if (!taxiState.running) return; const now = Date.now(), dt = Math.max(1, Math.round((now - (taxiState.lastTickAt || now)) / 1000)); taxiState.lastTickAt = now; if (taxiState.manualStopped || taxiState.isStopped || !taxiState.lastCoords) taxiState.stoppedSec += dt; recalcTaxiFare(); }, 1000);
+  if (navigator.geolocation) {
+    taxiState.watchId = navigator.geolocation.watchPosition(pos => {
+      const { latitude: lat, longitude: lon, speed, accuracy } = pos.coords, now = Date.now();
+      if (taxiState.lastCoords) { const km = haversineKm(taxiState.lastCoords, { lat, lon }), dtH = Math.max(0.0005, (now - taxiState.lastCoords.t) / 3600000); taxiState.speedKmh = (typeof speed === 'number' && speed >= 0) ? speed * 3.6 : km / dtH; if ((!accuracy || accuracy <= 80) && km >= 0.003 && km < 2.0) { taxiState.distanceKm += km; taxiState.isStopped = false; } else taxiState.isStopped = true; }
+      taxiState.lastCoords = { lat, lon, t: now }; document.getElementById('taxi-gps-status').textContent = 'GPS: ativo'; recalcTaxiFare();
+    }, () => { taxiState.isStopped = true; document.getElementById('taxi-gps-status').textContent = 'GPS: indisponível (tempo parado ativo)'; }, { enableHighAccuracy: true, maximumAge: 1500, timeout: 8000 });
+  }
+}
+function toggleTaxiStopped() { taxiState.manualStopped = !taxiState.manualStopped; document.getElementById('taxi-stop-toggle-btn').textContent = taxiState.manualStopped ? 'Retomar movimento' : 'Marcar parado'; }
+function addManualTaxiKm(km) { taxiState.distanceKm += Number(km) || 0; recalcTaxiFare(); }
+function resetTaxi() { taxiState.running = false; taxiState.manualStopped = false; taxiState.isStopped = false; taxiState.distanceKm = 0; taxiState.stoppedSec = 0; taxiState.speedKmh = 0; taxiState.lastCoords = null; if (taxiState.tickId) clearInterval(taxiState.tickId); if (taxiState.watchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(taxiState.watchId); document.getElementById('taxi-start-btn').textContent = 'Iniciar corrida'; document.getElementById('taxi-stop-toggle-btn').textContent = 'Marcar parado'; recalcTaxiFare(); }
+function toggleTaxiMoreMenu() { document.getElementById('taxi-more-panel')?.classList.toggle('open'); }
+async function geocodeAddressAB(q) { const data = await (await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=br&q=${encodeURIComponent(q)}`)).json(); if (!Array.isArray(data) || !data.length) throw new Error(`Endereço não encontrado: ${q}`); return { lat: parseFloat(data[0].lat), lon: parseFloat(data[0].lon) }; }
+function calcEstimatedFareForRoute(distKm, durMin, flag) { const isFlag2 = Number(flag) === 2, avg = (isFlag2 ? taxiCfg.base2 : taxiCfg.base) + distKm * (isFlag2 ? taxiCfg.perKm2 : taxiCfg.perKm) + (durMin * 0.15) * (isFlag2 ? taxiCfg.perMinWait2 : taxiCfg.perMinWait); return { avg, low: avg * 0.9, high: avg * 1.15 }; }
+async function estimateTaxiRouteAB() {
+  const origin = (document.getElementById('taxi-origin')?.value || '').trim(), dest = (document.getElementById('taxi-dest')?.value || '').trim();
+  if (!origin || !dest) { alert('Informe Origem (A) e Destino (B).'); return; } loadTaxiConfig(); document.getElementById('taxi-est-status').textContent = 'Consultando rota...';
+  try {
+    const [pA, pB] = await Promise.all([geocodeAddressAB(origin), geocodeAddressAB(dest)]), route = (await (await fetch(`https://router.project-osrm.org/route/v1/driving/${pA.lon},${pA.lat};${pB.lon},${pB.lat}?overview=false`)).json())?.routes?.[0];
+    if (!route) throw new Error('Rota não encontrada');
+    const distKm = route.distance / 1000, durMin = route.duration / 60, b1 = calcEstimatedFareForRoute(distKm, durMin, 1), b2 = calcEstimatedFareForRoute(distKm, durMin, 2);
+    document.getElementById('taxi-est-dist').textContent = `${distKm.toFixed(1).replace('.', ',')} km`; document.getElementById('taxi-est-dur').textContent = `~${Math.max(1, Math.round(durMin))} min`;
+    document.getElementById('taxi-est-b1').textContent = fmtBRL(b1.avg); document.getElementById('taxi-est-b1-range').textContent = `${fmtBRL(b1.low)} – ${fmtBRL(b1.high)}`;
+    document.getElementById('taxi-est-b2').textContent = fmtBRL(b2.avg); document.getElementById('taxi-est-b2-range').textContent = `${fmtBRL(b2.low)} – ${fmtBRL(b2.high)}`;
+    document.getElementById('taxi-est-result').style.display = 'grid'; document.getElementById('taxi-est-status').textContent = 'Rota calculada';
+  } catch (e) { document.getElementById('taxi-est-status').textContent = 'Erro na rota'; alert(e.message || 'Erro ao calcular rota.'); }
+}
+function buildReceiptText(r) { return [`RECIBO DE CORRIDA - ${appConfig.title || 'VP'}`, `Data/Hora: ${r.datetime}`, `Bandeira: ${r.flagLabel}`, `Distância: ${r.kmText}`, `Tempo parado: ${r.stoppedText}`, `Bandeirada: ${fmtBRL(r.base)}`, `Valor KM: ${fmtBRL(r.kmCost)}`, `Tempo parado: ${fmtBRL(r.waitCost)}`, `TOTAL: ${fmtBRL(r.total)}`].join('\n'); }
+function showTaxiReceiptModal(r) { lastTaxiReceipt = r; try { localStorage.setItem('vp_last_taxi_receipt', JSON.stringify(r)); } catch (e) {} const setT = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; }; setT('rcpt-id', '#' + String(r.id).padStart(3, '0')); setT('rcpt-datetime', r.datetime); setT('rcpt-flag', r.flagLabel); setT('rcpt-km', r.kmText); setT('rcpt-stopped', r.stoppedText); setT('rcpt-base', fmtBRL(r.base)); setT('rcpt-km-val', fmtBRL(r.kmCost)); setT('rcpt-wait-val', fmtBRL(r.waitCost)); setT('rcpt-total', fmtBRL(r.total)); document.getElementById('taxi-receipt-modal').style.display = 'flex'; }
+function openLastTaxiReceipt() { let r = lastTaxiReceipt; if (!r) { try { r = JSON.parse(localStorage.getItem('vp_last_taxi_receipt') || 'null'); } catch (e) {} } if (!r) { alert('Nenhum recibo salvo.'); return; } showTaxiReceiptModal(r); }
+function closeTaxiReceiptModal() { document.getElementById('taxi-receipt-modal').style.display = 'none'; setWallet('work'); }
+function copyTaxiReceipt() { if (!lastTaxiReceipt) return; navigator.clipboard?.writeText(buildReceiptText(lastTaxiReceipt)).then(() => alert('Recibo copiado!')).catch(() => {}); }
+function sendTaxiReceiptWhatsApp() { if (!lastTaxiReceipt) return; const txt = encodeURIComponent(buildReceiptText(lastTaxiReceipt)); let phone = (document.getElementById('rcpt-phone')?.value || '').replace(/\D/g, ''); if (phone.length === 10 || phone.length === 11) phone = '55' + phone; window.open(phone ? `https://wa.me/${phone}?text=${txt}` : `https://wa.me/?text=${txt}`, '_blank', 'noopener,noreferrer'); }
+function finishTaxiToEntries() {
+  const { total, baseFare, kmCost, waitCost, isFlag2 } = computeTaxiFare(); if (total <= 0) { alert('Valor da corrida zerado.'); return; }
+  const m = String(Math.floor(taxiState.stoppedSec / 60)).padStart(2, '0'), s = String(taxiState.stoppedSec % 60).padStart(2, '0'), newId = entries.reduce((mx, e) => Math.max(mx, Number(e.id) || 0), 0) + 1, now = new Date();
+  entries.unshift({ id: newId, wallet: 'work', type: 'ganho', category: 'Táxi/particular', date: now.toISOString().slice(0, 10), value: Number(total.toFixed(2)), km: 0, liters: 0, desc: `Taxímetro - ${taxiState.distanceKm.toFixed(2)} km, ${m}:${s} parado` });
+  persist(); const receipt = { id: newId, datetime: now.toLocaleString('pt-BR'), flagLabel: isFlag2 ? 'Bandeira 2' : 'Bandeira 1', kmText: `${taxiState.distanceKm.toFixed(2).replace('.', ',')} km`, stoppedText: `${m}:${s}`, base: baseFare, kmCost, waitCost, total };
+  resetTaxi(); showTaxiReceiptModal(receipt);
+}
+function openAuthModal() { document.getElementById('auth-error').textContent = ''; document.getElementById('auth-modal').style.display = 'flex'; }
+function importCSVFile(ev) {
+  const file = ev.target.files && ev.target.files[0]; if (!file) return; const reader = new FileReader();
+  reader.onload = function(e) {
+    const lines = String(e.target.result || '').split(/\r?\n/).filter(l => l.trim()), imported = [];
+    const header = (lines[0] || '').toLowerCase();
+    const is8Col = header.includes('carteira') && header.includes('categoria');
+    for (let i = 1; i < lines.length; i++) {
+      const cols = lines[i].match(/(".*?"|[^,]+)/g) || [];
+      if (is8Col && cols.length >= 8) {
+        const clean = idx => (cols[idx] || '').replace(/^"|"$/g, '').replace(/""/g, '"').trim();
+        const wallet = clean(0) === 'personal' ? 'personal' : 'work';
+        const date = clean(1), type = clean(2) || 'ganho', category = clean(3) || type, desc = clean(4);
+        const km = parseInt(clean(5), 10) || 0;
+        const liters = parseFloat(clean(6).replace(',', '.')) || 0;
+        const value = parseFloat(clean(7).replace(',', '.')) || 0;
+        if (date && value > 0) imported.push(normalizeEntryCategory({ id: Date.now() + i, wallet, type, category, date, value, km, liters, desc }));
+      } else if (cols.length >= 5) {
+        const date = cols[0].replace(/^"|"$/g, '').trim(), type = cols[1].replace(/^"|"$/g, '').trim() || 'ganho', desc = cols[2].replace(/^"|"$/g, '').replace(/""/g, '"').trim(), km = parseInt(cols[3].replace(/^"|"$/g, ''), 10) || 0, value = parseFloat(cols[4].replace(/^"|"$/g, '').replace(',', '.')) || 0;
+        if (date && value > 0) imported.push(normalizeEntryCategory({ id: Date.now() + i, wallet: 'work', type, category: type, date, value, km, desc }));
+      }
+    }
+    entries = dedupeEntriesList(imported.concat(entries)).items; persist(); render(); alert(`Importação concluída (${imported.length} linha(s) lida(s)).`);
+  };
+  reader.readAsText(file); ev.target.value = '';
+}
+function toggleAppMenu(ev) { if (ev) ev.stopPropagation(); const drawer = document.getElementById('app-menu-drawer'), backdrop = document.getElementById('app-menu-backdrop'), willOpen = !drawer.classList.contains('open'); drawer.classList.toggle('open', willOpen); backdrop.classList.toggle('open', willOpen); }
+function closeAppMenu() { document.getElementById('app-menu-drawer')?.classList.remove('open'); document.getElementById('app-menu-backdrop')?.classList.remove('open'); }
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAppMenu(); });
+async function forceSyncReportsToCloud() {
+  const statusEl = document.getElementById('menu-sync-status');
+  const modalFeedback = document.getElementById('cloud-sync-feedback');
+  const setMsg = (msg, color) => {
+    if (statusEl) { statusEl.textContent = msg; statusEl.style.color = color || '#93c5fd'; }
+    if (modalFeedback) { modalFeedback.textContent = msg; modalFeedback.style.color = color || '#93c5fd'; }
+  };
+  if (typeof window.vpIsCloudAuthenticated === 'function' && !window.vpIsCloudAuthenticated()) {
+    setMsg('Sem conta', '#f87171');
+    alert('Entre na sua conta (Conta / Entrar) para enviar os relatórios para a nuvem.');
+    return;
+  }
+  if (typeof window.vpPushUserCloudState !== 'function') {
+    setMsg('Indisponível', '#f87171');
+    return;
+  }
+  try {
+    setMsg('Enviando...', '#fbbf24');
+    await window.vpPushUserCloudState();
+    const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    setMsg('Enviado ' + hora, '#34d399');
+    alert('Relatórios e dados enviados para a nuvem com sucesso (' + hora + ').');
+  } catch (e) {
+    setMsg('Erro', '#f87171');
+    alert('Falha ao enviar para a nuvem: ' + (e && e.message ? e.message : 'erro desconhecido'));
+  }
+}
+
+
+const SHIFT_KEY = 'vp_work_shift_v1';
+let shiftState = { activeStart: null, logs: [] };
+function loadShiftState() {
+  try {
+    const raw = localStorage.getItem(SHIFT_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      shiftState = {
+        activeStart: p && p.activeStart ? Number(p.activeStart) : null,
+        logs: Array.isArray(p && p.logs) ? p.logs : []
+      };
+    }
+  } catch (e) {}
+  window.shiftState = shiftState;
+}
+function saveShiftState() {
+  localStorage.setItem(SHIFT_KEY, JSON.stringify(shiftState));
+  window.shiftState = shiftState;
+  if (typeof window.vpCloudSyncDebounced === 'function') window.vpCloudSyncDebounced();
+}
+function formatDurationHM(hours) {
+  const h = Math.max(0, Number(hours) || 0);
+  const totalMin = Math.round(h * 60);
+  const hh = Math.floor(totalMin / 60);
+  const mm = totalMin % 60;
+  return `${hh}h ${String(mm).padStart(2, '0')}m`;
+}
+function getShiftHoursForDate(dateStr) {
+  const target = dateStr || new Date().toISOString().slice(0, 10);
+  let total = (shiftState.logs || [])
+    .filter(l => l && l.date === target)
+    .reduce((s, l) => s + (Number(l.hours) || 0), 0);
+  if (shiftState.activeStart) {
+    const startDt = new Date(shiftState.activeStart);
+    const startDate = startDt.toISOString().slice(0, 10);
+    if (startDate === target) {
+      total += Math.max(0, (Date.now() - shiftState.activeStart) / 3600000);
+    }
+  }
+  return total;
+}
+function renderShiftBar() {
+  loadShiftState();
+  const titleEl = document.getElementById('shift-status-title');
+  const subEl = document.getElementById('shift-status-sub');
+  const btnStart = document.getElementById('btn-shift-start');
+  const btnEnd = document.getElementById('btn-shift-end');
+  const bar = document.getElementById('shift-bar');
+  if (bar) bar.style.display = (activeWallet === 'work' && !document.getElementById('taxi-section')?.classList.contains('active')) ? 'flex' : 'none';
+  if (!titleEl || !subEl || !btnStart || !btnEnd) return;
+  const today = new Date().toISOString().slice(0, 10);
+  const todayHours = getShiftHoursForDate(today);
+  if (shiftState.activeStart) {
+    const startStr = new Date(shiftState.activeStart).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    const elapsedH = Math.max(0, (Date.now() - shiftState.activeStart) / 3600000);
+    titleEl.textContent = `Turno em andamento (desde ${startStr})`;
+    subEl.textContent = `Turno atual: ${formatDurationHM(elapsedH)} • Hoje: ${formatDurationHM(todayHours)}`;
+    btnStart.style.display = 'none';
+    btnEnd.style.display = 'inline-flex';
+  } else {
+    titleEl.textContent = 'Turno parado';
+    subEl.textContent = `Acumulado hoje: ${formatDurationHM(todayHours)} • Sem turno ativo`;
+    btnStart.style.display = 'inline-flex';
+    btnEnd.style.display = 'none';
+  }
+}
+function startWorkShift() {
+  loadShiftState();
+  if (shiftState.activeStart) return;
+  shiftState.activeStart = Date.now();
+  saveShiftState();
+  renderShiftBar();
+}
+function endWorkShift() {
+  loadShiftState();
+  if (!shiftState.activeStart) {
+    alert('Não há turno aberto para finalizar.');
+    return;
+  }
+  const endTs = Date.now();
+  const startTs = shiftState.activeStart;
+  const hours = Math.max(0.05, Number(((endTs - startTs) / 3600000).toFixed(2)));
+  const dateStr = new Date(startTs).toISOString().slice(0, 10);
+  shiftState.logs.unshift({
+    id: 'sh_' + endTs,
+    date: dateStr,
+    startAt: startTs,
+    endAt: endTs,
+    hours
+  });
+  shiftState.activeStart = null;
+  saveShiftState();
+  renderShiftBar();
+  if (typeof render === 'function') render();
+  alert(`Turno finalizado: ${formatDurationHM(hours)} computadas em ${fmtDate(dateStr)}.`);
+}
+
+function openShiftEditModal() {
+  loadShiftState();
+  const dateEl = document.getElementById('sh-edit-date');
+  const startEl = document.getElementById('sh-edit-start');
+  const endEl = document.getElementById('sh-edit-end');
+  if (!dateEl || !startEl || !endEl) return;
+  const now = new Date();
+  if (shiftState.activeStart) {
+    const dt = new Date(shiftState.activeStart);
+    dateEl.value = dt.toISOString().slice(0, 10);
+    startEl.value = dt.toTimeString().slice(0, 5);
+    endEl.value = '';
+  } else {
+    dateEl.value = now.toISOString().slice(0, 10);
+    startEl.value = '08:00';
+    endEl.value = now.toTimeString().slice(0, 5);
+  }
+  document.getElementById('shift-edit-modal').style.display = 'flex';
+}
+function saveShiftEdit() {
+  loadShiftState();
+  const dateStr = document.getElementById('sh-edit-date')?.value || new Date().toISOString().slice(0, 10);
+  const startStr = document.getElementById('sh-edit-start')?.value || '';
+  const endStr = document.getElementById('sh-edit-end')?.value || '';
+  if (!startStr) { alert('Informe a hora de início.'); return; }
+  const startDt = new Date(dateStr + 'T' + startStr + ':00');
+  if (isNaN(startDt.getTime())) { alert('Horário de início inválido.'); return; }
+
+  if (!endStr) {
+    shiftState.activeStart = startDt.getTime();
+    saveShiftState();
+    renderShiftBar();
+    if (typeof render === 'function') render();
+    closeModal('shift-edit-modal');
+    return;
+  }
+
+  const endDt = new Date(dateStr + 'T' + endStr + ':00');
+  if (isNaN(endDt.getTime())) { alert('Horário de fim inválido.'); return; }
+  let endTs = endDt.getTime();
+  if (endTs <= startDt.getTime()) {
+    endTs += 86400000;
+  }
+  const hours = Math.max(0.05, Number(((endTs - startDt.getTime()) / 3600000).toFixed(2)));
+  shiftState.logs.unshift({
+    id: 'sh_' + Date.now(),
+    date: dateStr,
+    startAt: startDt.getTime(),
+    endAt: endTs,
+    hours
+  });
+  shiftState.activeStart = null;
+  saveShiftState();
+  renderShiftBar();
+  if (typeof render === 'function') render();
+  closeModal('shift-edit-modal');
+  alert(`Turno salvo: ${formatDurationHM(hours)} em ${fmtDate(dateStr)}.`);
+}
+function clearActiveShift() {
+  loadShiftState();
+  if (!shiftState.activeStart) {
+    closeModal('shift-edit-modal');
+    return;
+  }
+  if (!confirm('Descartar o turno em andamento sem salvar?')) return;
+  shiftState.activeStart = null;
+  saveShiftState();
+  renderShiftBar();
+  if (typeof render === 'function') render();
+  closeModal('shift-edit-modal');
+}
+
+setInterval(() => {
+  if (shiftState && shiftState.activeStart) {
+    renderShiftBar();
+  }
+}, 30000);
+
+loadShiftState(); loadAppConfig(); applyAppConfig(); loadData(); loadRecurringRules(); applyRecurringNow(true); setReportPeriod(reportPeriod);
+window.entries = entries; window.maintConfig = maintConfig; window.render = render; window.closeModal = closeModal; window.editEntry = editEntry; window.setWallet = setWallet; window.openAuthModal = openAuthModal;
+</script>
+
+<script type="module">
+  import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+  import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+  import { getFirestore, doc, getDoc, setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+  const DEFAULT_FB_CONFIG = { apiKey: "AIzaSyCzt4DxKkEGl-NgUyFf14L2r31ppGiAH4Q", authDomain: "vp-gasto-diario.firebaseapp.com", projectId: "vp-gasto-diario", storageBucket: "vp-gasto-diario.firebasestorage.app", messagingSenderId: "294883992029", appId: "1:294883992029:web:ff4575810b3f6315f39634", measurementId: "G-SN3WP988TQ" };
+  let fbAuth = null, fbDb = null, currentUser = null, syncTimer = null;
+  function getActiveConfig() { const raw = (localStorage.getItem('vp_fb_config') || '').trim(); if (!raw) { localStorage.setItem('vp_fb_config', JSON.stringify(DEFAULT_FB_CONFIG, null, 2)); return DEFAULT_FB_CONFIG; } try { const p = JSON.parse(raw); if (p && p.apiKey === DEFAULT_FB_CONFIG.apiKey) return p; } catch (e) {} return DEFAULT_FB_CONFIG; }
+  function updateAuthUI(user) {
+    const lbl = document.getElementById('auth-status-label'), emailEl = document.getElementById('menu-account-email'), btn = document.getElementById('auth-btn'), logoutBtn = document.getElementById('auth-logout-btn'), menuLogoutBtn = document.getElementById('menu-logout-btn');
+    if (user) { if (lbl) lbl.textContent = 'Conta conectada'; if (emailEl) emailEl.textContent = user.email || user.uid.slice(0, 12); if (btn) btn.innerHTML = '<span>👤 Trocar conta</span><span style="color:var(--muted);">›</span>'; if (logoutBtn) logoutBtn.style.display = 'inline-block'; if (menuLogoutBtn) menuLogoutBtn.style.display = 'flex'; }
+    else { if (lbl) lbl.textContent = 'Modo Local'; if (emailEl) emailEl.textContent = 'Sem conta conectada'; if (btn) btn.innerHTML = '<span>👤 Conta / Entrar</span><span style="color:var(--muted);">›</span>'; if (logoutBtn) logoutBtn.style.display = 'none'; if (menuLogoutBtn) menuLogoutBtn.style.display = 'none'; }
+  }
+  function applyAdAndPremiumUI() {
+    const banner = document.getElementById('vp-ad-banner');
+    const premBtn = document.getElementById('menu-premium-btn');
+    const d = window.vpAdData;
+    const shouldShowAd = Boolean(d && d.ativo === true && d.texto && !(window.vpBillingEnabled && window.vpIsPremium));
+    if (banner) banner.style.display = shouldShowAd ? 'block' : 'none';
+    if (premBtn) premBtn.style.display = (window.vpBillingEnabled && !window.vpIsPremium) ? 'flex' : 'none';
+  }
+  window.openPremiumModal = function() {
+    const msg = window.vpIsPremium
+      ? 'Sua conta já é Premium — anúncios desativados.'
+      : 'Plano Premium ativo: remova os anúncios e libere recursos extras. Configure o link de pagamento em config_app/monetizacao no Firestore.';
+    alert(msg);
+  };
+  async function pullUserCloudState(user) {
+    if (!fbDb || !user) return; const ref = doc(fbDb, 'users', user.uid, 'state', 'main'), snap = await getDoc(ref);
+    if (snap.exists()) { const data = snap.data() || {}; window.vpIsPremium = data.isPremium === true; if (Array.isArray(data.entries)) { const cloudList = data.entries.map(normalizeEntryCategory); const localList = (entries || []).map(normalizeEntryCategory); const merged = dedupeEntriesList(cloudList.concat(localList)).items; entries = merged; window.entries = merged; localStorage.setItem('vp_gasto_diario_v2', JSON.stringify(merged)); } if (data.maintConfig) { maintConfig = { ...MAINT_DEFAULTS, ...data.maintConfig }; window.maintConfig = maintConfig; localStorage.setItem('vp_maintenance_v1', JSON.stringify(maintConfig)); } if (Array.isArray(data.recurringRules)) { recurringRules = data.recurringRules.map(r => ({ ...r, wallet: inferRuleWallet(r) })); window.recurringRules = recurringRules; localStorage.setItem('vp_recurring_v1', JSON.stringify(recurringRules)); } if (data.shiftState) { shiftState = { activeStart: data.shiftState.activeStart || null, logs: Array.isArray(data.shiftState.logs) ? data.shiftState.logs : [] }; window.shiftState = shiftState; localStorage.setItem('vp_work_shift_v1', JSON.stringify(shiftState)); renderShiftBar(); } if (data.appConfig) { appConfig = { ...APP_CFG_DEFAULTS, ...data.appConfig, cats: { ...APP_CFG_DEFAULTS.cats, ...((data.appConfig && data.appConfig.cats) || {}) } }; window.appConfig = appConfig; localStorage.setItem('vp_app_config_v1', JSON.stringify(appConfig)); applyAppConfig(); } }
+    else await setDoc(ref, { entries: [], maintConfig: {}, recurringRules: [], isPremium: false, updatedAt: new Date().toISOString() });
+    applyAdAndPremiumUI();
+    window.render();
+  }
+  async function pushUserCloudState() { if (!fbDb || !currentUser) return; await setDoc(doc(fbDb, 'users', currentUser.uid, 'state', 'main'), { entries: window.entries || [], maintConfig: window.maintConfig || {}, recurringRules: window.recurringRules || [], appConfig: window.appConfig || null, shiftState: window.shiftState || null, isPremium: window.vpIsPremium === true, updatedAt: new Date().toISOString() }, { merge: true }); }
+  window.vpPushUserCloudState = pushUserCloudState;
+  window.vpIsCloudAuthenticated = function() { return Boolean(currentUser); };
+  window.vpCloudSyncDebounced = function() { if (!currentUser) return; clearTimeout(syncTimer); syncTimer = setTimeout(() => { pushUserCloudState().catch(console.error); }, 400); };
+  window.loginFirebase = async function() { try { await signInWithEmailAndPassword(fbAuth, (document.getElementById('auth-email').value || '').trim(), document.getElementById('auth-password').value || ''); window.closeModal('auth-modal'); } catch (e) { document.getElementById('auth-error').textContent = e.message || 'Falha ao entrar.'; } };
+  window.registerFirebase = async function() { try { await createUserWithEmailAndPassword(fbAuth, (document.getElementById('auth-email').value || '').trim(), document.getElementById('auth-password').value || ''); window.closeModal('auth-modal'); } catch (e) { document.getElementById('auth-error').textContent = e.message || 'Falha ao criar conta.'; } };
+  window.signOutFirebase = async function() { try { const clearLocal = confirm('Deseja limpar também os lançamentos locais deste aparelho ao sair?\nOK = Limpar | Cancelar = Manter no aparelho'); await signOut(fbAuth); if (clearLocal) { entries = []; window.entries = []; localStorage.removeItem('vp_gasto_diario_v2'); } window.render(); window.closeModal('auth-modal'); } catch (e) {} };
+  const app = getApps().length ? getApps()[0] : initializeApp(getActiveConfig());
+  fbAuth = getAuth(app); fbDb = getFirestore(app);
+  onAuthStateChanged(fbAuth, async (user) => { currentUser = user || null; updateAuthUI(currentUser); if (currentUser) await pullUserCloudState(currentUser).catch(console.error); });
+  (async () => {
+    try {
+      const mSnap = await getDoc(doc(fbDb, 'config_app', 'monetizacao'));
+      if (mSnap.exists()) { window.vpBillingEnabled = (mSnap.data() || {}).cobrancaAtiva === true; }
+    } catch (e) {}
+    try {
+      const snap = await getDoc(doc(fbDb, 'anuncios', 'banner_principal'));
+      if (snap.exists()) {
+        const d = snap.data() || {};
+        window.vpAdData = d;
+        if (d.texto) { document.getElementById('vp-ad-texto').textContent = d.texto; document.getElementById('vp-ad-link').href = d.link || '#'; }
+        if (d.imagemUrl) { const img = document.getElementById('vp-ad-img'); img.src = d.imagemUrl; img.style.display = 'block'; }
+      }
+    } catch (e) {}
+    applyAdAndPremiumUI();
+  })();
+</script>
+
+  <nav class="vp-bottom-nav" aria-label="Navegação inferior">
+    <button type="button" class="vp-bnav-btn active" id="bnav-home" onclick="vpNavTo('home')"><span>🏠</span><span>Início</span></button>
+    <button type="button" class="vp-bnav-btn" id="bnav-extract" onclick="vpNavTo('extract')"><span>📄</span><span>Extrato</span></button>
+    <button type="button" class="vp-bnav-fab vp-bnav-mic-main" id="bnav-voice" onclick="toggleVoiceEntry()" title="Falar lançamento por voz" aria-label="Falar lançamento por voz">🎤</button>
+    <button type="button" class="vp-bnav-btn" id="bnav-reports" onclick="vpNavTo('reports')"><span>📊</span><span>Relatórios</span></button>
+    <button type="button" class="vp-bnav-btn" id="bnav-settings" onclick="openCustomizeModal()"><span>⚙</span><span>Ajustes</span></button>
+  </nav>
+  <script>
+    function vpNavTo(section) {
+      ['bnav-home','bnav-extract','bnav-reports','bnav-settings'].forEach(id => document.getElementById(id)?.classList.remove('active'));
+      if (section === 'home') {
+        document.getElementById('bnav-home')?.classList.add('active');
+        setWallet('work');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (section === 'extract') {
+        document.getElementById('bnav-extract')?.classList.add('active');
+        document.getElementById('entries-table')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else if (section === 'reports') {
+        document.getElementById('bnav-reports')?.classList.add('active');
+        const panel = document.getElementById('rep-more-panel');
+        if (panel && !panel.classList.contains('open')) toggleRepDetails();
+        document.getElementById('period-report-hub')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+  </script>
+
+  <div class="vp-voice-modal" id="vp-voice-modal" role="dialog" aria-modal="true" aria-label="Lançamento por voz">
+    <div class="vp-voice-sheet">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <div class="vp-voice-status" id="voice-status">🎤 Ouvindo... fale o valor e o tipo</div>
+        <button type="button" class="btn-xs" onclick="closeVoiceModal()">Fechar ✕</button>
+      </div>
+      <div class="vp-voice-transcript" id="voice-transcript">Ex: "ganhei 85 na uber" ou "gastei 120 de álcool km 128050"</div>
+      <div class="vp-voice-preview" id="voice-preview">Aguardando fala...</div>
+      <div class="vp-voice-actions">
+        <button type="button" class="btn-sm" id="voice-retry-btn" onclick="startVoiceRecognition()">Falar novamente</button>
+        <button type="button" class="btn-primary" id="voice-confirm-btn" onclick="confirmVoiceEntryNow()">Salvar agora</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      let rec = null, lastParsed = null, autoSaveTimer = null, isListening = false;
+
+      function parsePtBrNumber(raw) {
+        const s = String(raw || '').replace(',', '.').trim();
+        const v = parseFloat(s);
+        return Number.isFinite(v) ? v : 0;
+      }
+
+      function parseVoiceCommand(text) {
+        const low = String(text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        const valMatch = low.match(/(?:r\$\s*)?(\d+(?:[.,]\d{1,2})?)/);
+        const value = valMatch ? parsePtBrNumber(valMatch[1]) : 0;
+        const kmMatch = low.match(/(?:km|odometro|hodometro)\s*(\d{4,7})/);
+        const km = kmMatch ? parseInt(kmMatch[1], 10) : 0;
+
+        let wallet = (typeof activeWallet !== 'undefined' && activeWallet === 'personal') ? 'personal' : 'work';
+        let type = 'ganho';
+        let category = 'Uber/99';
+
+        if (/casa|pessoal|boleto|agua|luz|energia|aluguel|mercado|internet|cartao/.test(low)) {
+          wallet = 'personal';
+        }
+
+        if (/gastei|paguei|despesa|conta|boleto|combustivel|abasteci|alcool|etanol|gasolina|servico|oficina|oleo|pneu|freio/.test(low)) {
+          if (/servico|oficina|oleo|pneu|freio|pastilha|manutencao/.test(low)) {
+            type = 'servico';
+            category = 'Serviço';
+          } else if (/gasolina/.test(low)) {
+            type = 'combustivel';
+            category = 'Gasolina';
+            wallet = 'work';
+          } else if (/alcool|etanol|combustivel|abasteci/.test(low)) {
+            type = 'combustivel';
+            category = 'Álcool';
+            wallet = 'work';
+          } else {
+            type = 'despesa';
+            category = wallet === 'personal' ? 'Boleto' : 'Outros';
+          }
+        } else {
+          type = 'ganho';
+          if (wallet === 'personal') {
+            category = 'Renda extra';
+          } else if (/taxi|particular|combinado/.test(low)) {
+            category = 'Táxi/particular';
+          } else {
+            category = 'Uber/99';
+          }
+        }
+
+        return {
+          wallet,
+          type,
+          category,
+          value,
+          km,
+          desc: text.trim() || category
+        };
+      }
+
+      function renderVoicePreview(p) {
+        const el = document.getElementById('voice-preview');
+        if (!el) return;
+        if (!p || p.value <= 0) {
+          el.textContent = 'Não identifiquei valor ainda. Fale algo como "ganhei 95 na uber" ou "gastei 60 de gasolina".';
+          return;
+        }
+        const labelType = p.type === 'ganho' ? 'GANHO' : (p.type === 'combustivel' ? 'COMBUSTÍVEL' : (p.type === 'servico' ? 'MANUTENÇÃO' : 'DESPESA'));
+        el.innerHTML = `<strong>${labelType}</strong> • ${p.wallet === 'personal' ? 'Pessoal' : 'Trabalho'} • <strong>${fmtBRL(p.value)}</strong> (${p.category})${p.km ? ` • KM ${p.km}` : ''}`;
+      }
+
+      function saveParsedEntry(p) {
+        if (!p || p.value <= 0) return false;
+        const nowDate = new Date().toISOString().slice(0, 10);
+        const candidate = {
+          id: 0,
+          wallet: p.wallet,
+          type: p.type,
+          category: p.category,
+          date: nowDate,
+          value: Number(p.value.toFixed(2)),
+          km: p.wallet === 'personal' ? 0 : (p.km || 0),
+          liters: 0,
+          fullTank: false,
+          desc: p.desc
+        };
+        const sig = entryDedupeKey(candidate);
+        if (sig === lastSaveSignature && (Date.now() - lastSaveAt) < 4000) return false;
+        candidate.id = entries.reduce((m, e) => Math.max(m, Number(e.id) || 0), 0) + 1;
+        entries.unshift(candidate);
+        lastSaveSignature = sig;
+        lastSaveAt = Date.now();
+        persist();
+        if (typeof render === 'function') render();
+        return true;
+      }
+
+      window.closeVoiceModal = function() {
+        clearTimeout(autoSaveTimer);
+        if (rec && isListening) {
+          try { rec.stop(); } catch (e) {}
+        }
+        isListening = false;
+        document.getElementById('bnav-voice')?.classList.remove('listening');
+        document.getElementById('vp-voice-modal')?.classList.remove('open');
+      };
+
+      window.confirmVoiceEntryNow = function() {
+        clearTimeout(autoSaveTimer);
+        if (lastParsed && lastParsed.value > 0) {
+          saveParsedEntry(lastParsed);
+          window.closeVoiceModal();
+        }
+      };
+
+      window.startVoiceRecognition = function() {
+        clearTimeout(autoSaveTimer);
+        const statusEl = document.getElementById('voice-status');
+        const transcriptEl = document.getElementById('voice-transcript');
+        if (!SpeechRec) {
+          if (statusEl) statusEl.textContent = 'Reconhecimento de voz não suportado neste navegador.';
+          if (transcriptEl) transcriptEl.textContent = 'Use o Chrome/Android com microfone ativado ou o botão +.';
+          return;
+        }
+        try { if (rec && isListening) rec.stop(); } catch (e) {}
+        rec = new SpeechRec();
+        rec.lang = 'pt-BR';
+        rec.interimResults = true;
+        rec.maxAlternatives = 1;
+        isListening = true;
+        document.getElementById('bnav-voice')?.classList.add('listening');
+        if (statusEl) statusEl.textContent = '🎤 Ouvindo... fale agora';
+
+        rec.onresult = function(event) {
+          let text = '';
+          for (let i = 0; i < event.results.length; i++) {
+            text += event.results[i][0].transcript + ' ';
+          }
+          text = text.trim();
+          if (transcriptEl) transcriptEl.textContent = text;
+          lastParsed = parseVoiceCommand(text);
+          renderVoicePreview(lastParsed);
+          const isFinal = event.results[event.results.length - 1].isFinal;
+          if (isFinal && lastParsed && lastParsed.value > 0) {
+            if (statusEl) statusEl.textContent = '✅ Salvando automaticamente em 1,5s...';
+            clearTimeout(autoSaveTimer);
+            autoSaveTimer = setTimeout(() => {
+              if (lastParsed && lastParsed.value > 0) {
+                saveParsedEntry(lastParsed);
+                window.closeVoiceModal();
+              }
+            }, 1500);
+          }
+        };
+
+        rec.onerror = function(ev) {
+          isListening = false;
+          document.getElementById('bnav-voice')?.classList.remove('listening');
+          if (statusEl) statusEl.textContent = '⚠️ Não foi possível capturar áudio (' + (ev.error || 'erro') + ')';
+        };
+
+        rec.onend = function() {
+          isListening = false;
+          document.getElementById('bnav-voice')?.classList.remove('listening');
+        };
+
+        try { rec.start(); } catch (e) {}
+      };
+
+      window.toggleVoiceEntry = function() {
+        const modal = document.getElementById('vp-voice-modal');
+        if (!modal) return;
+        if (modal.classList.contains('open')) {
+          window.closeVoiceModal();
+          return;
+        }
+        lastParsed = null;
+        document.getElementById('voice-transcript').textContent = 'Ouvindo...';
+        renderVoicePreview(null);
+        modal.classList.add('open');
+        window.startVoiceRecognition();
+      };
+    })();
+  </script>
+
+<script>
+(function bindClickableKpis() {
+  const goReport = (type, targetId) => {
+    const typeSel = document.getElementById('filter-type');
+    if (typeSel && type) typeSel.value = type;
+    const panel = document.getElementById('rep-more-panel');
+    if (panel && !panel.classList.contains('open') && typeof toggleRepDetails === 'function') {
+      toggleRepDetails();
+    }
+    if (typeof render === 'function') render();
+    const target = document.getElementById(targetId) || document.getElementById('period-report-hub');
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const workActions = [
+    { type: 'ganho', targetId: 'period-report-hub' },
+    { type: 'servico', targetId: 'maintenance-section' },
+    { type: 'combustivel', targetId: 'period-report-hub' },
+    { type: 'all', targetId: 'period-report-hub' }
+  ];
+  document.querySelectorAll('#work-kpis .kpi-ring-card').forEach((card, idx) => {
+    const cfg = workActions[idx]; if (!cfg) return;
+    card.setAttribute('role', 'button'); card.setAttribute('tabindex', '0');
+    card.addEventListener('click', () => goReport(cfg.type, cfg.targetId));
+    card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goReport(cfg.type, cfg.targetId); } });
+  });
+
+  const persActions = [
+    { type: 'all', targetId: 'period-report-hub' },
+    { type: 'despesa', targetId: 'entries-table' },
+    { type: 'all', targetId: 'period-report-hub' },
+    { type: 'despesa', targetId: 'period-report-hub' }
+  ];
+  document.querySelectorAll('#personal-kpis .kpi-ring-card').forEach((card, idx) => {
+    const cfg = persActions[idx]; if (!cfg) return;
+    card.setAttribute('role', 'button'); card.setAttribute('tabindex', '0');
+    card.addEventListener('click', () => goReport(cfg.type, cfg.targetId));
+    card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goReport(cfg.type, cfg.targetId); } });
+  });
+})();
+</script>
+</body>
+</html>
