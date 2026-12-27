@@ -1999,5 +1999,33 @@ window.entries = entries; window.maintConfig = maintConfig; window.render = rend
   });
 })();
 </script>
-</body>
+<script>
+(function() {
+  const addDeleteBtn = () => {
+    const drawer = document.getElementById('app-menu-drawer');
+    if (!drawer || document.getElementById('menu-delete-account-btn')) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'menu-delete-account-btn';
+    btn.className = 'menu-item danger';
+    btn.innerHTML = '<span>🗑️ Excluir minha conta</span><span style="color:#f87171;">›</span>';
+    btn.onclick = function() {
+      if (typeof closeAppMenu === 'function') closeAppMenu();
+      window.open('https://vp-gasto-diario.web.app/excluir-conta.html', '_blank');
+    };
+    const logoutBtn = document.getElementById('menu-logout-btn');
+    if (logoutBtn && logoutBtn.parentNode) {
+      logoutBtn.parentNode.insertBefore(btn, logoutBtn.nextSibling);
+    } else {
+      drawer.appendChild(btn);
+    }
+  };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', addDeleteBtn);
+  } else {
+    addDeleteBtn();
+  }
+})();
+</script>
+/body>
 </html>
