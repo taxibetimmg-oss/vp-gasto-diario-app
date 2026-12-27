@@ -45,6 +45,59 @@ jobs:
         run: |
           echo "$KEYSTORE_B64" | tr -d '\r\n ' | base64 -d > android/app/upload-keystore.jks
 
+      - name: Fix mipmap icons from logo-512.png (with fallback)
+        run: |
+          python3 - <<'EOF'
+          import os, shutil, subprocess
+
+          src = "android/app/src/main/res/logo-512.png"
+          if not os.path.exists(src):
+              raise SystemExit("Envie android/app/src/main/res/logo-512.png antes de rodar.")
+
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+
+          has_pil = False
+          try:
+              from PIL import Image
+              has_pil = True
+          except ImportError:
+              has_pil = False
+
+          has_ffmpeg = shutil.which("ffmpeg") is not None
+          has_convert = shutil.which("convert") is not None
+
+          for folder, px in sizes.items():
+              dst_dir = os.path.join("android/app/src/main/res", folder)
+              os.makedirs(dst_dir, exist_ok=True)
+              for fname in ("ic_launcher.png", "ic_launcher_round.png"):
+                  out_path = os.path.join(dst_dir, fname)
+                  if has_pil:
+                      img = Image.open(src).convert("RGBA").resize((px, px), Image.Resampling.LANCZOS)
+                      img.save(out_path, format="PNG")
+                  elif has_ffmpeg:
+                      subprocess.run(
+                          ["ffmpeg", "-y", "-i", src, "-vf", f"scale={px}:{px}", out_path],
+                          check=True,
+                          stdout=subprocess.DEVNULL,
+                          stderr=subprocess.DEVNULL,
+                      )
+                  elif has_convert:
+                      subprocess.run(
+                          ["convert", src, "-resize", f"{px}x{px}!", out_path],
+                          check=True,
+                      )
+                  else:
+                      shutil.copyfile(src, out_path)
+
+          print("Ícones mipmap processados com sucesso.")
+          EOF
+
       - name: Build Signed Release AAB
         working-directory: android
         env:
