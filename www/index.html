@@ -531,6 +531,46 @@ html, body {
   min-width: 0;
   box-sizing: border-box;
 }
+
+/* Correção de alinhamento do modal Personalizar no mobile */
+#customize-modal,
+.modal-backdrop {
+  overflow-x: hidden;
+}
+#customize-modal .modal,
+.modal {
+  width: 100%;
+  max-width: 480px;
+  min-width: 0;
+  overflow-x: hidden;
+  box-sizing: border-box;
+}
+#customize-modal .sub-grid-2,
+#customize-modal .form-group,
+.modal .sub-grid-2,
+.modal .form-group {
+  min-width: 0;
+  max-width: 100%;
+}
+#customize-modal .sub-grid-2 {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+#customize-modal input,
+#customize-modal select,
+#customize-modal textarea,
+.modal input,
+.modal select,
+.modal textarea {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+#customize-modal input[type="color"] {
+  width: 100%;
+  min-width: 56px;
+}
+
 </style>
 
 </head>
@@ -567,6 +607,12 @@ html, body {
     <button type="button" class="menu-item" onclick="closeAppMenu(); openCustomizeModal();"><span>⚙ Personalizar</span><span style="color:var(--muted);">›</span></button>
     <button type="button" class="menu-item" onclick="closeAppMenu(); openCloudModal();"><span>☁ Nuvem Firebase</span><span style="color:var(--muted);">›</span></button>
     <button type="button" class="menu-item" id="menu-force-sync-btn" onclick="forceSyncReportsToCloud()"><span>☁↑ Salvar na nuvem</span><span id="menu-sync-status" style="color:var(--muted);font-size:0.74rem;">›</span></button>
+<div style="margin-top:14px; padding-top:12px; border-top:1px solid rgba(255,255,255,0.12);">
+  <button type="button" onclick="vpResetAppData()" style="width:100%; padding:12px; border-radius:10px; border:1px solid #ef4444; background:rgba(239,68,68,0.15); color:#fca5a5; font-weight:700; cursor:pointer;">
+    🗑️ Resetar dados do app (gera backup antes)
+  </button>
+</div>
+
     <button type="button" class="menu-item" id="menu-premium-btn" onclick="closeAppMenu(); openPremiumModal();" style="display:none;color:#fbbf24;"><span>★ Remover anúncios (Premium)</span><span style="color:#fbbf24;">›</span></button>
   </nav>
 
@@ -2099,7 +2145,9 @@ function startWorkShift() {
   const suggested = getKnownMaxOdometer();
   const nowHM = _nowTimeHM();
   document.getElementById('sh-act-title').textContent = `▶ Iniciar ${mode === 'personal' ? 'Passeio' : 'Turno'}`;
-  document.getElementById('sh-act-desc').textContent = `[${modeTxt}] Hora atual: ${nowHM}. Confirme a hora e o KM inicial:`;
+  document.getElementById('sh-act-desc').textContent = suggested > 0
+    ? `[${modeTxt}] Último KM: ${suggested.toLocaleString('pt-BR')} • Ajuste hora e KM inicial:`
+    : `[${modeTxt}] Hora atual: ${nowHM}. Confirme a hora e o KM inicial:`;
   document.getElementById('sh-act-time-label').textContent = 'Hora de início';
   const timeEl = document.getElementById('sh-act-time');
   if (timeEl) timeEl.value = nowHM;
@@ -2628,6 +2676,455 @@ window.entries = entries; window.maintConfig = maintConfig; window.render = rend
     card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goReport(cfg.type, cfg.targetId); } });
   });
 })();
+</script>
+
+<script>
+(function(){
+  const KEY = 'vp_work_shift_v1';
+  function getState(){
+    try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch(e){ return {}; }
+  }
+  function saveState(st){
+    localStorage.setItem(KEY, JSON.stringify(st));
+    if (typeof window.shiftState === 'object' && window.shiftState !== null) {
+      window.shiftState = st;
+    }
+    if (typeof renderShiftUI === 'function') try { renderShiftUI(); } catch(e){}
+    if (typeof renderDashboard === 'function') try { renderDashboard(); } catch(e){}
+    if (typeof saveToCloud === 'function') try { saveToCloud(); } catch(e){}
+  }
+  function fmtHM(ms){
+    if (!ms) return '--:--';
+    const d = new Date(ms);
+    return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+  }
+  function fmtDate(ms){
+    if (!ms) return '';
+    const d = new Date(ms);
+    return String(d.getDate()).padStart(2,'0') + '/' + String(d.getMonth()+1).padStart(2,'0');
+  }
+  function toTimeInput(ms){ return ms ? fmtHM(ms) : ''; }
+  function applyTime(baseMs, hm){
+    if (!hm || !hm.includes(':')) return baseMs;
+    const [h, m] = hm.split(':').map(Number);
+    const d = new Date(baseMs || Date.now());
+    d.setHours(h, m, 0, 0);
+    return d.getTime();
+  }
+
+  window.renderShiftHistoryList = function(){
+    let box = document.getElementById('vp-shift-history-box');
+    const bar = document.getElementById('shift-bar') || document.querySelector('.shift-bar');
+    if (!box) {
+      if (!bar) return;
+      box = document.createElement('div');
+      box.id = 'vp-shift-history-box';
+      box.style.cssText = 'margin-top:10px;padding:10px;border-radius:12px;background:#0f172a;border:1px solid #1e293b;color:#f8fafc;font-size:13px;';
+      bar.parentNode.insertBefore(box, bar.nextSibling);
+    }
+    const st = getState();
+    const logs = Array.isArray(st.logs) ? st.logs : [];
+    const hasActive = !!st.activeStart;
+
+    let html = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">'
+      + '<strong>Turnos abertos / registrados (' + (logs.length + (hasActive ? 1 : 0)) + ')</strong>'
+      + '<button type="button" onclick="window.vpToggleShiftList()" style="background:#1e293b;color:#fff;border:none;border-radius:8px;padding:4px 8px;font-size:12px;">Mostrar/Ocultar</button>'
+      + '</div><div id="vp-shift-list-items" style="display:flex;flex-direction:column;gap:8px;">';
+
+    if (hasActive) {
+      const mLabel = st.activeMode === 'personal' ? 'Passeio' : 'Trabalho';
+      html += '<div style="padding:8px;border-radius:10px;background:#1e3a8a33;border:1px solid #3b82f6;">'
+        + '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">'
+        + '<span><b>ATIVO (' + mLabel + ')</b> • ' + fmtDate(st.activeStart) + ' ' + fmtHM(st.activeStart) + ' • KM ini: ' + (st.activeStartKm ?? 0) + '</span>'
+        + '<span style="display:flex;gap:6px;">'
+        + '<button type="button" onclick="window.vpEditActiveShift()" style="background:#2563eb;color:#fff;border:none;border-radius:6px;padding:4px 8px;font-size:12px;">Editar</button>'
+        + '<button type="button" onclick="window.vpDeleteActiveShift()" style="background:#dc2626;color:#fff;border:none;border-radius:6px;padding:4px 8px;font-size:12px;">Zerar</button>'
+        + '</span></div></div>';
+    }
+
+    if (logs.length === 0 && !hasActive) {
+      html += '<div style="opacity:.7;">Nenhum turno registrado ainda.</div>';
+    } else {
+      logs.slice().reverse().forEach((lg, revIdx) => {
+        const idx = logs.length - 1 - revIdx;
+        const mLabel = lg.mode === 'personal' ? 'Passeio' : 'Trabalho';
+        const kmTxt = (lg.startKm ?? '-') + ' → ' + (lg.endKm ?? '-');
+        html += '<div style="padding:8px;border-radius:10px;background:#1e293b;border:1px solid #334155;">'
+          + '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">'
+          + '<span><b>' + mLabel + '</b> • ' + fmtDate(lg.start) + ' ' + fmtHM(lg.start) + '–' + fmtHM(lg.end) + ' • KM: ' + kmTxt + '</span>'
+          + '<span style="display:flex;gap:6px;">'
+          + '<button type="button" onclick="window.vpEditShiftLog(' + idx + ')" style="background:#2563eb;color:#fff;border:none;border-radius:6px;padding:4px 8px;font-size:12px;">Editar</button>'
+          + '<button type="button" onclick="window.vpDeleteShiftLog(' + idx + ')" style="background:#dc2626;color:#fff;border:none;border-radius:6px;padding:4px 8px;font-size:12px;">Excluir</button>'
+          + '</span></div></div>';
+      });
+    }
+    html += '</div>';
+    box.innerHTML = html;
+  };
+
+  window.vpToggleShiftList = function(){
+    const el = document.getElementById('vp-shift-list-items');
+    if (el) el.style.display = (el.style.display === 'none') ? 'flex' : 'none';
+  };
+
+  window.vpEditActiveShift = function(){
+    const st = getState();
+    const novoIni = prompt('Hora de início (HH:MM):', toTimeInput(st.activeStart));
+    if (novoIni === null) return;
+    const novoKm = prompt('KM inicial:', String(st.activeStartKm ?? ''));
+    if (novoKm === null) return;
+    st.activeStart = applyTime(st.activeStart, novoIni.trim());
+    st.activeStartKm = novoKm.trim() === '' ? 0 : Number(novoKm.replace(',','.')) || 0;
+    saveState(st);
+    window.renderShiftHistoryList();
+  };
+
+  window.vpDeleteActiveShift = function(){
+    if (!confirm('Zerar o turno ativo atual?')) return;
+    const st = getState();
+    delete st.activeStart;
+    delete st.activeStartKm;
+    delete st.activeMode;
+    saveState(st);
+    window.renderShiftHistoryList();
+  };
+
+  window.vpEditShiftLog = function(idx){
+    const st = getState();
+    const lg = st.logs && st.logs[idx];
+    if (!lg) return;
+    const hi = prompt('Hora de início (HH:MM):', toTimeInput(lg.start));
+    if (hi === null) return;
+    const hf = prompt('Hora de fim (HH:MM):', toTimeInput(lg.end));
+    if (hf === null) return;
+    const ki = prompt('KM inicial:', String(lg.startKm ?? ''));
+    if (ki === null) return;
+    const kf = prompt('KM final:', String(lg.endKm ?? ''));
+    if (kf === null) return;
+    lg.start = applyTime(lg.start, hi.trim());
+    lg.end = applyTime(lg.end || lg.start, hf.trim());
+    lg.startKm = ki.trim() === '' ? 0 : Number(ki.replace(',','.')) || 0;
+    lg.endKm = kf.trim() === '' ? 0 : Number(kf.replace(',','.')) || 0;
+    saveState(st);
+    window.renderShiftHistoryList();
+  };
+
+  window.vpDeleteShiftLog = function(idx){
+    if (!confirm('Excluir este turno do histórico?')) return;
+    const st = getState();
+    if (!Array.isArray(st.logs)) return;
+    st.logs.splice(idx, 1);
+    saveState(st);
+    window.renderShiftHistoryList();
+  };
+
+  document.addEventListener('DOMContentLoaded', () => setTimeout(window.renderShiftHistoryList, 400));
+  window.addEventListener('load', () => setTimeout(window.renderShiftHistoryList, 800));
+})();
+</script>
+
+<script>
+(function(){
+  const KEY = 'vp_work_shift_v1';
+  let editingTarget = null; // { kind: 'active' } ou { kind: 'log', index: number }
+
+  function getState(){
+    try {
+      const st = JSON.parse(localStorage.getItem(KEY) || '{}');
+      if (!Array.isArray(st.logs)) st.logs = [];
+      return st;
+    } catch(e){ return { logs: [] }; }
+  }
+
+  function saveState(st){
+    localStorage.setItem(KEY, JSON.stringify(st));
+    window.shiftState = st;
+    if (typeof loadShiftState === 'function') try { loadShiftState(); } catch(e){}
+    if (typeof render === 'function') try { render(); } catch(e){}
+    if (typeof window.vpCloudSyncDebounced === 'function') try { window.vpCloudSyncDebounced(); } catch(e){}
+    window.renderShiftHistoryList();
+  }
+
+  function getStartMs(obj){ return obj ? (obj.startAt || obj.start || null) : null; }
+  function getEndMs(obj){ return obj ? (obj.endAt || obj.end || null) : null; }
+
+  function fmtHM(ms){
+    if (!ms) return '--:--';
+    const d = new Date(Number(ms));
+    if (isNaN(d.getTime())) return '--:--';
+    return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+  }
+
+  function fmtDateShort(ms, fallbackDate){
+    if (fallbackDate && /^\d{4}-\d{2}-\d{2}$/.test(fallbackDate)) {
+      const [y,m,d] = fallbackDate.split('-');
+      return `${d}/${m}`;
+    }
+    if (!ms) return '--/--';
+    const d = new Date(Number(ms));
+    if (isNaN(d.getTime())) return '--/--';
+    return String(d.getDate()).padStart(2,'0') + '/' + String(d.getMonth()+1).padStart(2,'0');
+  }
+
+  function toDateInput(ms, fallbackDate){
+    if (fallbackDate && /^\d{4}-\d{2}-\d{2}$/.test(fallbackDate)) return fallbackDate;
+    const d = ms ? new Date(Number(ms)) : new Date();
+    if (isNaN(d.getTime())) return new Date().toISOString().slice(0,10);
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  }
+
+  function buildTimestamp(dateStr, hmStr){
+    if (!dateStr || !hmStr || !hmStr.includes(':')) return null;
+    const [h, m] = hmStr.split(':').map(Number);
+    const d = new Date(`${dateStr}T${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:00`);
+    return isNaN(d.getTime()) ? null : d.getTime();
+  }
+
+  function ensureModal(){
+    if (document.getElementById('vp-shift-row-modal')) return;
+    const wrap = document.createElement('div');
+    wrap.id = 'vp-shift-row-modal';
+    wrap.className = 'modal-backdrop';
+    wrap.style.zIndex = '95';
+    wrap.innerHTML = `
+      <div class="modal">
+        <h2 id="vpsr-title">Editar turno</h2>
+        <div class="form-group">
+          <label>Data</label>
+          <input type="date" id="vpsr-date">
+        </div>
+        <div class="form-group">
+          <label>Modo</label>
+          <select id="vpsr-mode">
+            <option value="work">🚗 Trabalho</option>
+            <option value="personal">🏖 Passeio</option>
+          </select>
+        </div>
+        <div class="sub-grid-2" style="gap:8px;">
+          <div class="form-group">
+            <label>Hora início</label>
+            <input type="time" id="vpsr-start">
+          </div>
+          <div class="form-group" id="vpsr-end-group">
+            <label>Hora fim</label>
+            <input type="time" id="vpsr-end">
+          </div>
+        </div>
+        <div class="sub-grid-2" style="gap:8px;">
+          <div class="form-group">
+            <label>KM inicial</label>
+            <input type="number" id="vpsr-start-km" placeholder="Ex: 128076">
+          </div>
+          <div class="form-group" id="vpsr-end-km-group">
+            <label>KM final</label>
+            <input type="number" id="vpsr-end-km" placeholder="Ex: 128177">
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-sm" onclick="window.vpCloseShiftRowModal()">Cancelar</button>
+          <button type="button" class="btn-primary" onclick="window.vpSaveShiftRowModal()">Salvar</button>
+        </div>
+      </div>`;
+    document.body.appendChild(wrap);
+  }
+
+  window.vpCloseShiftRowModal = function(){
+    editingTarget = null;
+    const m = document.getElementById('vp-shift-row-modal');
+    if (m) m.style.display = 'none';
+  };
+
+  window.vpEditActiveShift = function(){
+    ensureModal();
+    const st = getState();
+    if (!st.activeStart) return;
+    editingTarget = { kind: 'active' };
+    document.getElementById('vpsr-title').textContent = 'Editar turno ativo';
+    document.getElementById('vpsr-date').value = toDateInput(st.activeStart);
+    document.getElementById('vpsr-mode').value = st.activeMode === 'personal' ? 'personal' : 'work';
+    document.getElementById('vpsr-start').value = fmtHM(st.activeStart) === '--:--' ? '' : fmtHM(st.activeStart);
+    document.getElementById('vpsr-end-group').style.display = 'none';
+    document.getElementById('vpsr-start-km').value = st.activeStartKm || '';
+    document.getElementById('vpsr-end-km-group').style.display = 'none';
+    document.getElementById('vp-shift-row-modal').style.display = 'flex';
+  };
+
+  window.vpEditShiftLog = function(idx){
+    ensureModal();
+    const st = getState();
+    const lg = st.logs[idx];
+    if (!lg) return;
+    editingTarget = { kind: 'log', index: idx };
+    const sMs = getStartMs(lg);
+    const eMs = getEndMs(lg);
+    document.getElementById('vpsr-title').textContent = 'Editar turno registrado';
+    document.getElementById('vpsr-date').value = toDateInput(sMs, lg.date);
+    document.getElementById('vpsr-mode').value = lg.mode === 'personal' ? 'personal' : 'work';
+    document.getElementById('vpsr-start').value = fmtHM(sMs) === '--:--' ? '' : fmtHM(sMs);
+    document.getElementById('vpsr-end-group').style.display = '';
+    document.getElementById('vpsr-end').value = fmtHM(eMs) === '--:--' ? '' : fmtHM(eMs);
+    document.getElementById('vpsr-start-km').value = lg.startKm || '';
+    document.getElementById('vpsr-end-km-group').style.display = '';
+    document.getElementById('vpsr-end-km').value = lg.endKm || '';
+    document.getElementById('vp-shift-row-modal').style.display = 'flex';
+  };
+
+  window.vpSaveShiftRowModal = function(){
+    if (!editingTarget) return;
+    const st = getState();
+    const dateStr = document.getElementById('vpsr-date').value || new Date().toISOString().slice(0,10);
+    const mode = document.getElementById('vpsr-mode').value === 'personal' ? 'personal' : 'work';
+    const startHM = document.getElementById('vpsr-start').value;
+    const startKm = parseInt(document.getElementById('vpsr-start-km').value || '0', 10) || 0;
+
+    if (editingTarget.kind === 'active') {
+      const sMs = buildTimestamp(dateStr, startHM);
+      if (sMs) st.activeStart = sMs;
+      st.activeMode = mode;
+      st.activeStartKm = startKm;
+      saveState(st);
+      window.vpCloseShiftRowModal();
+      return;
+    }
+
+    const lg = st.logs[editingTarget.index];
+    if (!lg) return;
+    const endHM = document.getElementById('vpsr-end').value;
+    const endKm = parseInt(document.getElementById('vpsr-end-km').value || '0', 10) || 0;
+    const sMs = buildTimestamp(dateStr, startHM) || getStartMs(lg) || Date.now();
+    let eMs = buildTimestamp(dateStr, endHM) || getEndMs(lg) || sMs;
+    if (eMs < sMs) eMs += 86400000;
+    const hours = eMs > sMs ? Number(((eMs - sMs) / 3600000).toFixed(2)) : (Number(lg.hours) || 0);
+    const kmDelta = (startKm > 0 && endKm >= startKm) ? (endKm - startKm) : 0;
+
+    st.logs[editingTarget.index] = {
+      ...lg,
+      date: dateStr,
+      mode,
+      startAt: sMs,
+      endAt: eMs,
+      hours,
+      startKm,
+      endKm,
+      kmDelta
+    };
+    saveState(st);
+    window.vpCloseShiftRowModal();
+  };
+
+  window.vpDeleteActiveShift = function(){
+    if (!confirm('Zerar o turno ativo atual?')) return;
+    const st = getState();
+    st.activeStart = null;
+    st.activeStartKm = 0;
+    st.activeMode = 'work';
+    saveState(st);
+  };
+
+  window.vpDeleteShiftLog = function(idx){
+    if (!confirm('Excluir este turno do histórico?')) return;
+    const st = getState();
+    st.logs.splice(idx, 1);
+    saveState(st);
+  };
+
+  window.vpToggleShiftList = function(){
+    const el = document.getElementById('vp-shift-list-items');
+    if (el) el.style.display = (el.style.display === 'none') ? 'flex' : 'none';
+  };
+
+  window.renderShiftHistoryList = function(){
+    const bar = document.getElementById('shift-bar') || document.querySelector('.shift-bar');
+    if (!bar) return;
+    let box = document.getElementById('vp-shift-history-box');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'vp-shift-history-box';
+      box.style.cssText = 'margin-bottom:12px;padding:12px;border-radius:16px;background:#0e1626;border:1px solid #1e2d4a;color:#f8fafc;font-size:13px;';
+      bar.parentNode.insertBefore(box, bar.nextSibling);
+    }
+    const st = getState();
+    const logs = st.logs;
+    const hasActive = !!st.activeStart;
+
+    let html = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">'
+      + '<strong>Turnos abertos / registrados (' + (logs.length + (hasActive ? 1 : 0)) + ')</strong>'
+      + '<button type="button" onclick="window.vpToggleShiftList()" class="btn-xs">Mostrar/Ocultar</button>'
+      + '</div><div id="vp-shift-list-items" style="display:flex;flex-direction:column;gap:8px;">';
+
+    if (hasActive) {
+      const mLabel = st.activeMode === 'personal' ? 'Passeio' : 'Trabalho';
+      html += '<div style="padding:10px;border-radius:12px;background:rgba(37,99,235,0.16);border:1px solid #3b82f6;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">'
+        + '<span><b>ATIVO (' + mLabel + ')</b> • ' + fmtDateShort(st.activeStart) + ' ' + fmtHM(st.activeStart) + ' • KM ini: ' + (st.activeStartKm || 0) + '</span>'
+        + '<span style="display:flex;gap:6px;">'
+        + '<button type="button" onclick="window.vpEditActiveShift()" class="btn-xs" style="background:#2563eb;border-color:#3b82f6;color:#fff;">Editar</button>'
+        + '<button type="button" onclick="window.vpDeleteActiveShift()" class="btn-xs" style="background:#dc2626;border-color:#ef4444;color:#fff;">Zerar</button>'
+        + '</span></div>';
+    }
+
+    if (!logs.length && !hasActive) {
+      html += '<div class="subtitle">Nenhum turno registrado ainda.</div>';
+    } else {
+      logs.forEach((lg, idx) => {
+        const mLabel = lg.mode === 'personal' ? 'Passeio' : 'Trabalho';
+        const sMs = getStartMs(lg);
+        const eMs = getEndMs(lg);
+        const horaTxt = (sMs || eMs) ? `${fmtDateShort(sMs, lg.date)} ${fmtHM(sMs)}–${fmtHM(eMs)}` : fmtDateShort(null, lg.date);
+        const kmTxt = `${lg.startKm || 0} → ${lg.endKm || 0}`;
+        const hTxt = Number(lg.hours) > 0 ? ` • ${Number(lg.hours).toFixed(1).replace('.',',')}h` : '';
+        html += '<div style="padding:10px;border-radius:12px;background:#111b2e;border:1px solid #223456;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">'
+          + '<span><b>' + mLabel + '</b> • ' + horaTxt + hTxt + ' • KM: ' + kmTxt + '</span>'
+          + '<span style="display:flex;gap:6px;">'
+          + '<button type="button" onclick="window.vpEditShiftLog(' + idx + ')" class="btn-xs" style="background:#2563eb;border-color:#3b82f6;color:#fff;">Editar</button>'
+          + '<button type="button" onclick="window.vpDeleteShiftLog(' + idx + ')" class="btn-xs" style="background:#dc2626;border-color:#ef4444;color:#fff;">Excluir</button>'
+          + '</span></div>';
+      });
+    }
+    html += '</div>';
+    box.innerHTML = html;
+  };
+
+  setTimeout(window.renderShiftHistoryList, 300);
+  window.addEventListener('load', () => setTimeout(window.renderShiftHistoryList, 700));
+})();
+</script>
+
+<script>
+function vpResetAppData() {
+  try {
+    const dump = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      dump[k] = localStorage.getItem(k);
+    }
+    const blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'backup-vp-gasto-diario-' + new Date().toISOString().slice(0,10) + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  } catch (e) {
+    alert('Não foi possível gerar o backup automático: ' + e.message);
+  }
+
+  const conf = prompt('Um backup JSON foi baixado.\n\nPara APAGAR turnos e dados locais deste aparelho, digite ZERAR em maiúsculas:');
+  if (conf !== 'ZERAR') {
+    alert('Reset cancelado. Seus dados continuam intactos.');
+    return;
+  }
+
+  const keysToRemove = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && (k.includes('vp_') || k.includes('gasto') || k.includes('shift') || k.includes('lanc') || k.includes('tx'))) {
+      keysToRemove.push(k);
+    }
+  }
+  keysToRemove.forEach(k => localStorage.removeItem(k));
+  alert('Dados locais zerados. A página será recarregada.');
+  location.reload();
+}
 </script>
 </body>
 </html>
