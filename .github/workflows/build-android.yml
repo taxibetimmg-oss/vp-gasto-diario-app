@@ -43,7 +43,12 @@ jobs:
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "ERRO: Secret ANDROID_KEYSTORE_BASE64 vazio ou ausente."
+            exit 1
+          fi
           echo "$KEYSTORE_B64" | tr -d '\r\n ' | base64 -d > android/app/upload-keystore.jks
+          test -s android/app/upload-keystore.jks
 
       - name: Fix mipmap icons from logo-512.png (with fallback)
         run: |
@@ -101,7 +106,7 @@ jobs:
       - name: Build Signed Release AAB
         working-directory: android
         env:
-          ORG_GRADLE_PROJECT_ANDROID_KEYSTORE_FILE: upload-keystore.jks
+          ORG_GRADLE_PROJECT_ANDROID_KEYSTORE_FILE: app/upload-keystore.jks
           ORG_GRADLE_PROJECT_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ORG_GRADLE_PROJECT_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ORG_GRADLE_PROJECT_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
