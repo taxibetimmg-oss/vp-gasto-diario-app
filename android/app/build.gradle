@@ -1,25 +1,28 @@
 apply plugin: 'com.android.application'
 
-def androidXAppCompatVersion = rootProject.ext.androidXAppCompatVersion
-def androidXCoordinatorLayoutVersion = rootProject.ext.androidXCoordinatorLayoutVersion
-def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
-def junitVersion = rootProject.ext.junitVersion
-def androidJunitVersion = rootProject.ext.androidJunitVersion
-def androidEspressoCoreVersion = rootProject.ext.androidEspressoCoreVersion
+def ext = rootProject.ext
+def compileSdkVer = (ext.has('compileSdkVersion') ? ext.compileSdkVersion : 35)
+def minSdkVer = (ext.has('minSdkVersion') ? ext.minSdkVersion : 23)
+def targetSdkVer = (ext.has('targetSdkVersion') ? ext.targetSdkVersion : 35)
+def androidXAppCompatVersion = (ext.has('androidXAppCompatVersion') ? ext.androidXAppCompatVersion : '1.7.0')
+def androidXCoordinatorLayoutVersion = (ext.has('androidXCoordinatorLayoutVersion') ? ext.androidXCoordinatorLayoutVersion : '1.2.0')
+def coreSplashScreenVersion = (ext.has('coreSplashScreenVersion') ? ext.coreSplashScreenVersion : '1.0.1')
+def junitVersion = (ext.has('junitVersion') ? ext.junitVersion : '4.13.2')
+def androidJunitVersion = (ext.has('androidJunitVersion') ? ext.androidJunitVersion : '1.2.1')
+def androidEspressoCoreVersion = (ext.has('androidEspressoCoreVersion') ? ext.androidEspressoCoreVersion : '3.6.1')
 
 android {
     namespace "com.vpgastodiario.app"
-    compileSdk rootProject.ext.compileSdkVersion
+    compileSdk compileSdkVer
+
     defaultConfig {
         applicationId "com.vpgastodiario.app"
-        minSdkVersion rootProject.ext.minSdkVersion
-        targetSdkVersion rootProject.ext.targetSdkVersion
+        minSdk minSdkVer
+        targetSdk targetSdkVer
         versionCode 1
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
-            // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
-            // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
