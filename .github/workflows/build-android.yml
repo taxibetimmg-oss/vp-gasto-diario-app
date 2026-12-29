@@ -106,7 +106,7 @@ jobs:
       - name: Build Signed Release AAB
         working-directory: android
         env:
-          ORG_GRADLE_PROJECT_ANDROID_KEYSTORE_FILE: app/upload-keystore.jks
+          ORG_GRADLE_PROJECT_ANDROID_KEYSTORE_FILE: upload-keystore.jks
           ORG_GRADLE_PROJECT_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ORG_GRADLE_PROJECT_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ORG_GRADLE_PROJECT_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
