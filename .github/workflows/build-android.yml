@@ -57,7 +57,7 @@ jobs:
 
           has_pil = False
           try:
-              from PIL import Image
+              from PIL import Image, ImageOps
               has_pil = True
           except ImportError:
               has_pil = False
@@ -71,8 +71,20 @@ jobs:
               for fname in ("ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"):
                   out_path = os.path.join(dst_dir, fname)
                   if has_pil:
-                      img = Image.open(src).convert("RGBA").resize((px, px), Image.Resampling.LANCZOS)
-                      img.save(out_path, format="PNG")
+                      base = Image.open(src).convert("RGBA")
+                      # Achata transparência sobre fundo escuro sólido para evitar borda dupla/recorte
+                      bg = Image.new("RGBA", base.size, (10, 18, 28, 255))
+                      composed = Image.alpha_composite(bg, base)
+                      if fname == "ic_launcher_foreground.png":
+                          # Área segura (~72%) para ícones adaptáveis no Android
+                          inner = int(px * 0.72)
+                          pad = (px - inner) // 2
+                          fg = Image.new("RGBA", (px, px), (0, 0, 0, 0))
+                          resized = composed.resize((inner, inner), Image.Resampling.LANCZOS)
+                          fg.alpha_composite(resized, (pad, pad))
+                          fg.save(out_path, format="PNG")
+                      else:
+                          composed.resize((px, px), Image.Resampling.LANCZOS).save(out_path, format="PNG")
                   elif has_ffmpeg:
                       subprocess.run(
                           ["ffmpeg", "-y", "-i", src, "-vf", f"scale={px}:{px}", out_path],
@@ -95,7 +107,7 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew clean assembleDebug
 
       - name: Decode Keystore
         env:
