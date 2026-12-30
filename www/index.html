@@ -608,9 +608,8 @@ html, body {
     <button type="button" class="menu-item" onclick="closeAppMenu(); openCloudModal();"><span>☁ Nuvem Firebase</span><span style="color:var(--muted);">›</span></button>
     <button type="button" class="menu-item" id="menu-force-sync-btn" onclick="forceSyncReportsToCloud()"><span>☁↑ Salvar na nuvem</span><span id="menu-sync-status" style="color:var(--muted);font-size:0.74rem;">›</span></button>
 <div style="margin-top:14px; padding-top:12px; border-top:1px solid rgba(255,255,255,0.12);">
-  <button type="button" onclick="vpResetAppData()" style="width:100%; padding:12px; border-radius:10px; border:1px solid #ef4444; background:rgba(239,68,68,0.15); color:#fca5a5; font-weight:700; cursor:pointer;">
-    🗑️ Resetar dados do app (gera backup antes)
-  </button>
+  <div id="vp-reset-row" style="display:flex;flex-direction:row;gap:8px;width:100%;margin-top:8px;margin-bottom:14px;"><button type="button" class="menu-item" onclick="vpResetAppData()" style="flex:1 1 0;min-width:0;padding:10px 8px;border-radius:10px;border:1px solid rgba(239,68,68,0.45);background:rgba(239,68,68,0.14);color:#fca5a5;font-weight:700;font-size:0.8rem;line-height:1.2;text-align:center;cursor:pointer;">Resetar local</button><button type="button" class="menu-item" id="menu-clear-cloud-btn" onclick="vpClearCloudData()" style="flex:1 1 0;min-width:0;padding:10px 8px;border-radius:10px;border:1px solid rgba(251,191,36,0.65);background:rgba(251,191,36,0.16);color:#fde68a;font-weight:700;font-size:0.8rem;line-height:1.2;text-align:center;cursor:pointer;">Limpar nuvem</button></div>
+
 </div>
 
     <button type="button" class="menu-item" id="menu-premium-btn" onclick="closeAppMenu(); openPremiumModal();" style="display:none;color:#fbbf24;"><span>★ Remover anúncios (Premium)</span><span style="color:#fbbf24;">›</span></button>
@@ -957,7 +956,7 @@ html, body {
   <div class="modal-backdrop" id="cloud-modal"><div class="modal"><h2>Nuvem Firebase</h2><p style="font-size:0.82rem;color:var(--muted);margin-bottom:10px;">JSON de configuração local de referência.</p><div class="form-group"><textarea id="fb-config" rows="6"></textarea></div><div id="cloud-sync-feedback" style="font-size:0.8rem;color:#93c5fd;min-height:18px;margin-top:6px;"></div><div class="modal-actions"><button class="btn-sm" type="button" onclick="forceSyncReportsToCloud()">☁↑ Salvar na nuvem</button><button class="btn-sm" onclick="closeModal('cloud-modal')">Fechar</button><button class="btn-primary" onclick="saveCloudConfig()">Salvar Config</button></div></div></div>
   <div class="modal-backdrop" id="maint-modal"><div class="modal"><h2>Atualizar Manutenção</h2><div class="form-group"><label>Item</label><select id="mnt-item" onchange="loadMaintModalFields()"><option value="oleo_motor">Óleo de motor</option><option value="oleo_cambio">Óleo de câmbio</option><option value="pastilha_dianteira">Pastilha de freio dianteira</option><option value="pastilha_traseira">Pastilha de freio traseira</option><option value="pneu_dianteiro">Pneu dianteiro</option><option value="pneu_traseiro">Pneu traseiro</option></select></div><div class="form-group"><label>Data da última troca</label><input type="date" id="mnt-date"></div><div class="form-group"><label>Odômetro da troca (KM)</label><input type="number" id="mnt-km"></div><div class="form-group"><label>Meta de vida útil (KM)</label><input type="number" id="mnt-life"></div><div class="modal-actions"><button class="btn-sm" onclick="closeModal('maint-modal')">Cancelar</button><button class="btn-primary" onclick="saveMaintConfig()">Salvar</button></div></div></div>
   <div class="modal-backdrop" id="recurring-modal"><div class="modal"><h2 id="rec-modal-title">Novo Custo Fixo Recorrente</h2><div class="form-group"><label>Carteira de destino (obrigatória)</label><select id="rec-wallet"><option value="work">🚗 Trabalho (KM / Carro)</option><option value="personal">🏠 Pessoal (Boletos / Casa)</option></select></div><div class="form-group"><label>Descrição</label><input type="text" id="rec-desc" placeholder="Ex: Parcela carro, Aluguel"></div><div class="form-group"><label>Categoria</label><select id="rec-category"><option value="Aluguel">Aluguel</option><option value="Água">Água</option><option value="Luz">Luz</option><option value="Telefone">Telefone</option><option value="Boleto">Boleto</option><option value="Parcela do veículo">Parcela do veículo</option><option value="Seguro">Seguro</option><option value="IPVA / Licenciamento">IPVA / Licenciamento</option><option value="Outros">Outros</option></select></div><div class="form-group"><label>Valor mensal (R$)</label><input type="number" step="0.01" id="rec-value" placeholder="Ex: 1000,00"></div><div class="form-group"><label>Dia do vencimento (1 a 28)</label><input type="number" min="1" max="28" id="rec-day" value="10"></div><div class="form-group"><label>Data de início (YYYY-MM-DD)</label><input type="date" id="rec-start"></div><div class="form-group"><label>Total de parcelas (vazio = contínuo)</label><input type="number" min="1" id="rec-installments" placeholder="Ex: 48"></div><div class="modal-actions"><button class="btn-sm" onclick="closeModal('recurring-modal')">Cancelar</button><button class="btn-primary" onclick="saveRecurringRule()">Salvar</button></div></div></div>
-  <div class="modal-backdrop" id="customize-modal"><div class="modal" style="max-width:480px;"><h2>⚙ Personalizar Aplicativo</h2><div class="sub-grid-2" style="gap:8px;"><div class="form-group"><label>Logo (sigla)</label><input type="text" id="cfg-logo" maxlength="4"></div><div class="form-group"><label>Cor principal</label><input type="color" id="cfg-accent" value="#2563eb" style="height:38px;padding:2px 4px;"></div></div><div class="form-group"><label>Título do App</label><input type="text" id="cfg-title"></div><div class="form-group"><label>Subtítulo / Cliente</label><input type="text" id="cfg-subtitle"></div><div class="sub-grid-2" style="gap:8px;"><div class="form-group"><label>Veículo / Modelo</label><input type="text" id="cfg-vehicle-model" placeholder="Ex: Honda HR-V"></div><div class="form-group"><label>Placa (opcional)</label><input type="text" id="cfg-vehicle-plate" placeholder="Ex: ABC-1D23"></div></div><div class="sub-grid-2" style="gap:8px;"><div class="form-group"><label>Capacidade do tanque (L)</label><input type="number" step="0.1" id="cfg-tank-cap" placeholder="Ex: 50"></div><div class="form-group"><label>Reserva de segurança (L)</label><input type="number" step="0.1" id="cfg-tank-reserve" placeholder="Ex: 5"></div></div><div class="sub-grid-2" style="gap:8px;"><div class="form-group"><label>Meta líquida diária (R$)</label><input type="number" step="10" id="cfg-daily-goal" placeholder="Ex: 350"></div><div class="form-group"><label>Relação Álcool/Gasolina (%)</label><input type="number" step="1" id="cfg-flex-ratio" placeholder="Ex: 70"></div></div><div class="sub-grid-2" style="gap:8px;"><div class="form-group"><label>Nome Carteira 1</label><input type="text" id="cfg-wallet-work"></div><div class="form-group"><label>Nome Carteira 2</label><input type="text" id="cfg-wallet-pers"></div></div><div class="form-group"><label>Categorias Ganhos — Trabalho</label><input type="text" id="cfg-cat-wg"></div><div class="form-group"><label>Categorias Combustível — Trabalho</label><input type="text" id="cfg-cat-wf"></div><div class="form-group"><label>Outras Despesas — Trabalho</label><input type="text" id="cfg-cat-wd"></div><div class="form-group"><label>Categorias Entradas — Pessoal</label><input type="text" id="cfg-cat-pg"></div><div class="form-group"><label>Categorias Contas — Pessoal</label><input type="text" id="cfg-cat-pd"></div><div class="form-group" style="flex-direction:row;align-items:center;gap:8px;"><input type="checkbox" id="cfg-show-km" style="width:auto;"><label for="cfg-show-km" style="margin:0;color:var(--text);">Mostrar Odômetro / KM e Manutenção</label></div>
+  <div class="modal-backdrop" id="customize-modal"><div class="modal" style="max-width:480px;"><h2>⚙ Personalizar Aplicativo</h2><div class="sub-grid-2" style="gap:8px;"><div class="form-group"><label>Logo (sigla)</label><input type="text" id="cfg-logo" maxlength="4"></div><div class="form-group"><label>Cor principal</label><input type="color" id="cfg-accent" value="#2563eb" style="height:38px;padding:2px 4px;"></div></div><div class="form-group"><label>Título do App</label><input type="text" id="cfg-title"></div><div class="form-group"><label>Subtítulo / Cliente</label><input type="text" id="cfg-subtitle"></div><div class="sub-grid-2" style="gap:8px;"><div class="form-group"><label>Veículo / Modelo</label><input type="text" id="cfg-vehicle-model" placeholder="Ex: Honda HR-V"></div><div class="form-group"><label>Placa (opcional)</label><input type="text" id="cfg-vehicle-plate" placeholder="Ex: ABC-1D23"></div></div><div class="sub-grid-2" style="gap:8px;"><div class="form-group"><label>Capacidade do tanque (L)</label><input type="number" step="0.1" id="cfg-tank-cap" placeholder="Ex: 50"></div><div class="form-group"><label>Reserva de segurança (L)</label><input type="number" step="0.1" id="cfg-tank-reserve" placeholder="Ex: 5"></div></div><div class="sub-grid-2" style="gap:8px;"><div class="form-group"><label>Meta líquida diária (R$)</label><input type="number" step="10" id="cfg-daily-goal" placeholder="Ex: 350"></div><div class="form-group"><label>Relação Álcool/Gasolina (%)</label><input type="number" step="1" id="cfg-flex-ratio" placeholder="Ex: 70"></div></div><div class="sub-grid-2" style="gap:8px;"><div class="form-group"><label>Nome Carteira 1</label><input type="text" id="cfg-wallet-work"></div><div class="form-group"><label>Nome Carteira 2</label><input type="text" id="cfg-wallet-pers"></div></div><div class="form-group"><label>Categorias Ganhos — Trabalho</label><input type="text" id="cfg-cat-wg"></div><div class="form-group"><label>Categorias Combustível — Trabalho</label><input type="text" id="cfg-cat-wf"></div><div class="form-group"><label>Outras Despesas — Trabalho</label><input type="text" id="cfg-cat-wd"></div><div class="form-group"><label>Categorias Entradas — Pessoal</label><input type="text" id="cfg-cat-pg"></div><div class="form-group"><label>Categorias Contas — Pessoal</label><input type="text" id="cfg-cat-pd"></div><div class="form-group" style="flex-direction:row;align-items:center;gap:8px;"><input type="checkbox" id="cfg-show-km" style="width:auto;"><label for="cfg-show-km" style="margin:0;color:var(--text);">Mostrar Odômetro / KM e Manutenção</label></div><div class="form-group" style="flex-direction:row;align-items:center;gap:8px;margin-top:6px;"><input type="checkbox" id="cfg-allow-prev-km" style="width:auto;"><label for="cfg-allow-prev-km" style="margin:0;color:var(--text);">Permitir lançar KM anterior (retroativo)</label></div>
 <div class="form-group" style="flex-direction:row;align-items:center;gap:8px;"><input type="checkbox" id="cfg-show-quick-chips" style="width:auto;" onchange="toggleQuickChipSelectorVisibility()"><label for="cfg-show-quick-chips" style="margin:0;color:var(--text);">Mostrar botões rápidos fora de Novo Ganho / Novo Gasto</label></div>
 <div id="cfg-quick-chips-box" style="background:#09101e;border:1px solid #1d2d4a;border-radius:10px;padding:10px;margin-bottom:10px;">
   <div style="font-size:0.78rem;font-weight:700;color:#93c5fd;margin-bottom:6px;">Quais nomes mostrar fora em GANHO (se deixar todos desmarcados, mostra todos)</div>
@@ -3126,5 +3125,282 @@ function vpResetAppData() {
   location.reload();
 }
 </script>
+
+<script>
+(function(){
+  const KEY = 'vp_allow_prev_km';
+  const box = document.getElementById('cfg-allow-prev-km');
+  if (box) {
+    box.checked = localStorage.getItem(KEY) === '1';
+    box.addEventListener('change', () => localStorage.setItem(KEY, box.checked ? '1' : '0'));
+  }
+  window.vpPodeSalvarKm = function(kmAtual, ultimoKm) {
+    if (localStorage.getItem(KEY) === '1') return true;
+    const atual = Number(String(kmAtual ?? '').replace(',', '.'));
+    const anterior = Number(String(ultimoKm ?? '').replace(',', '.'));
+    if (!Number.isFinite(atual) || atual <= 0 || !Number.isFinite(anterior) || anterior <= 0) return true;
+    if (atual < anterior) {
+      alert('KM menor que o último registrado (' + anterior + '). Ative "Permitir lançar KM anterior (retroativo)" nos ajustes para lançar.');
+      return false;
+    }
+    return true;
+  };
+})();
+</script>
+
+
+<script>
+(function(){
+  if (window.__vpKmHookInstalled) return;
+  window.__vpKmHookInstalled = true;
+
+  function getMaxSavedKm() {
+    let maxKm = 0;
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !/km|odometer|tx|entries|lanc/i.test(k)) continue;
+      const raw = localStorage.getItem(k);
+      if (!raw) continue;
+      const matches = raw.match(/"(?:km|odometer|odometro|odo)"\s*:\s*"?([0-9]+(?:[.,][0-9]+)?)"?/gi);
+      if (matches) {
+        for (const m of matches) {
+          const num = Number(m.replace(/.*:/, '').replace(/[^0-9.,]/g, '').replace(',', '.'));
+          if (Number.isFinite(num) && num > maxKm) maxKm = num;
+        }
+      }
+    }
+    return maxKm;
+  }
+
+  document.addEventListener('submit', function(ev) {
+    const form = ev.target;
+    if (!form) return;
+    const kmInput = form.querySelector('input[id*="km" i], input[name*="km" i], input[id*="odo" i], input[placeholder*="km" i]');
+    if (!kmInput || !kmInput.value) return;
+    const ultimoKm = getMaxSavedKm();
+    if (typeof window.vpPodeSalvarKm === 'function' && !window.vpPodeSalvarKm(kmInput.value, ultimoKm)) {
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+    }
+  }, true);
+})();
+</script>
+
+
+<script>
+(function(){
+  if (window.__vpKmClickHookInstalled) return;
+  window.__vpKmClickHookInstalled = true;
+
+  function getMaxSavedKm() {
+    let maxKm = 0;
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !/km|odometer|tx|entries|lanc|vp/i.test(k)) continue;
+      const raw = localStorage.getItem(k);
+      if (!raw) continue;
+      const matches = raw.match(/"(?:km|odometer|odometro|odo|ultimoKm)"\s*:\s*"?([0-9]+(?:[.,][0-9]+)?)"?/gi);
+      if (matches) {
+        for (const m of matches) {
+          const num = Number(m.replace(/.*:/, '').replace(/[^0-9.,]/g, '').replace(',', '.'));
+          if (Number.isFinite(num) && num > maxKm) maxKm = num;
+        }
+      }
+    }
+    return maxKm;
+  }
+
+  document.addEventListener('click', function(ev) {
+    const btn = ev.target.closest('button, [role="button"]');
+    if (!btn) return;
+    const txt = (btn.innerText || btn.textContent || '').toLowerCase();
+    if (!/salvar|guardar|registrar|lançar|confirmar/.test(txt)) return;
+    const container = btn.closest('form, .modal, [role="dialog"]') || document;
+    const kmInput = container.querySelector('input[id*="km" i], input[name*="km" i], input[id*="odo" i], input[placeholder*="km" i]');
+    if (!kmInput || !kmInput.value) return;
+    const ultimoKm = getMaxSavedKm();
+    if (typeof window.vpPodeSalvarKm === 'function' && !window.vpPodeSalvarKm(kmInput.value, ultimoKm)) {
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+    }
+  }, true);
+})();
+</script>
+
+
+<script>
+(function(){
+  if (window.__vpCloudResetInstalled) return;
+  window.__vpCloudResetInstalled = true;
+  window.vpClearCloudData = async function() {
+    const ok1 = confirm('ATENÇÃO: Isto vai apagar os dados sincronizados na nuvem do Firebase (não afeta o backup JSON que você já tenha guardado). Deseja continuar?');
+    if (!ok1) return;
+    const palavra = prompt('Digite APAGAR para confirmar a limpeza da nuvem:');
+    if (palavra !== 'APAGAR') {
+      alert('Limpeza na nuvem cancelada.');
+      return;
+    }
+    try {
+      const uid = (window.currentUser && window.currentUser.uid)
+        || (window.fbAuth && window.fbAuth.currentUser && window.fbAuth.currentUser.uid)
+        || (window.firebaseAuth && window.firebaseAuth.currentUser && window.firebaseAuth.currentUser.uid)
+        || (window.auth && window.auth.currentUser && window.auth.currentUser.uid)
+        || localStorage.getItem('vp_uid')
+        || localStorage.getItem('vp_user_uid');
+      if (!uid) {
+        alert('Nenhuma conta conectada à nuvem foi detectada. Entre em Conta / Entrar primeiro.');
+        return;
+      }
+      if (typeof window.vpDeleteUserCloudData === 'function') {
+        await window.vpDeleteUserCloudData(uid);
+        alert('Dados na nuvem removidos com sucesso.');
+      } else {
+        alert('Confirmação registada. Ligue a função de exclusão do Firestore do seu projeto para o UID: ' + uid);
+      }
+    } catch (e) {
+      alert('Erro ao tentar limpar a nuvem: ' + (e && e.message ? e.message : e));
+    }
+  };
+})();
+</script>
+
+
+<script id="VP_CLOUD_FORCE_V3">
+(function(){
+  function getUid(){
+    const cands = [
+      window.currentUser && window.currentUser.uid,
+      window.fbAuth && window.fbAuth.currentUser && window.fbAuth.currentUser.uid,
+      window.firebaseAuth && window.firebaseAuth.currentUser && window.firebaseAuth.currentUser.uid,
+      window.auth && window.auth.currentUser && window.auth.currentUser.uid,
+      localStorage.getItem('vp_uid'),
+      localStorage.getItem('vp_user_uid')
+    ];
+    for (const v of cands) if (v) return String(v);
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i) || '';
+      if (k.includes('firebase:authUser')) {
+        try {
+          const obj = JSON.parse(localStorage.getItem(k) || '{}');
+          if (obj && obj.uid) return String(obj.uid);
+        } catch (_) {}
+      }
+    }
+    return '';
+  }
+  const prev = window.vpClearCloudData;
+  window.vpClearCloudData = async function(){
+    const uid = getUid();
+    if (!uid) {
+      alert('Nenhuma conta conectada à nuvem foi detectada. Entre em Conta / Entrar primeiro.');
+      return;
+    }
+    localStorage.setItem('vp_uid', uid);
+    const typed = prompt('Digite APAGAR para limpar os dados da nuvem (' + uid + '):');
+    if (typed !== 'APAGAR') {
+      alert('Limpeza da nuvem cancelada.');
+      return;
+    }
+    if (typeof prev === 'function') {
+      try { return await prev(); } catch (_) {}
+    }
+    alert('UID detetado: ' + uid + '. Confirme nas regras do Firestore para users/' + uid + '/state/main.');
+  };
+})();
+</script>
+
+
+
+<script id="VP_CLOUD_CAPTURE_V5">
+(function(){
+  function uidFromStorage(){
+    const direct = [
+      window.currentUser && window.currentUser.uid,
+      window.fbAuth && window.fbAuth.currentUser && window.fbAuth.currentUser.uid,
+      window.firebaseAuth && window.firebaseAuth.currentUser && window.firebaseAuth.currentUser.uid,
+      window.auth && window.auth.currentUser && window.auth.currentUser.uid,
+      localStorage.getItem('vp_uid'),
+      localStorage.getItem('vp_user_uid')
+    ];
+    for (const v of direct) if (v) return String(v);
+    for (const k of ['vp_fb_config', 'vp_app_config_v1']) {
+      try {
+        const raw = localStorage.getItem(k);
+        if (!raw) continue;
+        const obj = JSON.parse(raw);
+        const found = obj && (obj.uid || (obj.user && obj.user.uid) || (obj.auth && obj.auth.uid));
+        if (found) return String(found);
+      } catch (_) {}
+    }
+    return '';
+  }
+
+  function uidFromIndexedDb(){
+    return new Promise((resolve) => {
+      if (!window.indexedDB) return resolve('');
+      try {
+        const req = indexedDB.open('firebaseLocalStorageDb');
+        req.onerror = () => resolve('');
+        req.onsuccess = () => {
+          const db = req.result;
+          if (!db || !db.objectStoreNames.contains('firebaseLocalStorage')) return resolve('');
+          const tx = db.transaction('firebaseLocalStorage', 'readonly');
+          const store = tx.objectStore('firebaseLocalStorage');
+          const getAll = store.getAll();
+          getAll.onerror = () => resolve('');
+          getAll.onsuccess = () => {
+            const rows = getAll.result || [];
+            for (const row of rows) {
+              const val = row && (row.value || row);
+              if (val && typeof val === 'object' && val.uid) return resolve(String(val.uid));
+              if (typeof val === 'string' && val.includes('"uid"')) {
+                try {
+                  const parsed = JSON.parse(val);
+                  if (parsed && parsed.uid) return resolve(String(parsed.uid));
+                } catch (_) {}
+              }
+            }
+            resolve('');
+          };
+        };
+      } catch (_) {
+        resolve('');
+      }
+    });
+  }
+
+  document.addEventListener('click', async function(ev){
+    const btn = ev.target && ev.target.closest && ev.target.closest('#menu-clear-cloud-btn');
+    if (!btn) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (typeof ev.stopImmediatePropagation === 'function') ev.stopImmediatePropagation();
+
+    let uid = uidFromStorage();
+    if (!uid) uid = await uidFromIndexedDb();
+    if (!uid) {
+      const manual = prompt('Sessão não exposta automaticamente. Cole o UID da conta (ou deixe vazio para cancelar):');
+      uid = manual ? manual.trim() : '';
+    }
+    if (!uid) {
+      alert('Limpeza da nuvem cancelada (sem UID).');
+      return;
+    }
+
+    localStorage.setItem('vp_uid', uid);
+    const typed = prompt('Digite APAGAR para confirmar a limpeza da nuvem (' + uid + '):');
+    if (typed !== 'APAGAR') {
+      alert('Limpeza da nuvem cancelada.');
+      return;
+    }
+
+    if (typeof window.vpClearCloudData === 'function') {
+      try { await window.vpClearCloudData(); } catch (_) {}
+    }
+    alert('Confirmação registada para UID: ' + uid + '. Verifique users/' + uid + '/state/main no Firestore.');
+  }, true);
+})();
+</script>
+
 </body>
 </html>
