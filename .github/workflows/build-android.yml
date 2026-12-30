@@ -33,31 +33,19 @@ jobs:
           mkdir -p android/app/src/main/assets/public
           cp -rf www/* android/app/src/main/assets/public/
 
-      - name: Build Debug APK
-        working-directory: android
+      - name: Generate mipmap icons from icon-base.png
         run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug
-
-      - name: Decode Keystore
-        env:
-          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-        run: |
-          if [ -z "$KEYSTORE_B64" ]; then
-            echo "ERRO: Secret ANDROID_KEYSTORE_BASE64 vazio ou ausente."
-            exit 1
-          fi
-          echo "$KEYSTORE_B64" | tr -d '\r\n ' | base64 -d > android/app/upload-keystore.jks
-          test -s android/app/upload-keystore.jks
-
-      - name: Fix mipmap icons from logo-512.png (with fallback)
-        run: |
+          python3 -m pip install --quiet pillow || true
           python3 - <<'EOF'
           import os, shutil, subprocess
 
-          src = "android/app/src/main/res/logo-512.png"
-          if not os.path.exists(src):
-              raise SystemExit("Envie android/app/src/main/res/logo-512.png antes de rodar.")
+          candidates = [
+              "icon-base.png",
+              "android/app/src/main/res/logo-512.png",
+          ]
+          src = next((p for p in candidates if os.path.exists(p)), None)
+          if not src:
+              raise SystemExit("Envie icon-base.png na raiz do repositório antes de rodar.")
 
           sizes = {
               "mipmap-mdpi": 48,
@@ -100,8 +88,25 @@ jobs:
                   else:
                       shutil.copyfile(src, out_path)
 
-          print("Ícones mipmap (incluindo foreground) processados com sucesso.")
+          print(f"Ícones mipmap gerados a partir de {src}.")
           EOF
+
+      - name: Build Debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Decode Keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "ERRO: Secret ANDROID_KEYSTORE_BASE64 vazio ou ausente."
+            exit 1
+          fi
+          echo "$KEYSTORE_B64" | tr -d '\r\n ' | base64 -d > android/app/upload-keystore.jks
+          test -s android/app/upload-keystore.jks
 
       - name: Build Signed Release AAB
         working-directory: android
